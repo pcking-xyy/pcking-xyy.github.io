@@ -1,4 +1,4 @@
-import { content } from './content.js?v=20261118-reader';
+import { content } from './content.js?v=20261202-painting';
 import { renderChapterVisual } from './chapter-visuals.js?v=20261118-reader';
 const $ = selector => document.querySelector(selector);
 const text = (selector, value) => { $(selector).textContent = value; };
@@ -30,8 +30,21 @@ text('#year', new Date().getFullYear());
 text('#email-link', content.email);
 $('#email-link').href = $('#send-email').href = `mailto:${content.email}`;
 
-const projectTheme = project => Object.hasOwn(drawings, project.visual) ? project.visual : 'fire';
+const projectTheme = project => (project.coverImage || Object.hasOwn(drawings, project.visual)) ? project.visual : 'fire';
 const volume = number => String(number).padStart(2, '0');
+
+function comparisonFigure(label, alt) {
+  const figure = element('figure');
+  const image = element('img');
+  image.alt = alt;
+  image.width = 1535;
+  image.height = 821;
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  const caption = element('figcaption', '', label);
+  figure.append(caption, image);
+  return { figure, image, caption };
+}
 
 function renderFeature(project, index) {
   const { feature } = project;
@@ -50,12 +63,20 @@ function renderFeature(project, index) {
   header.append(element('p', 'feature-label', feature.label), title);
   const controls = element('div', 'feature-controls');
   controls.setAttribute('role', 'group');
-  controls.setAttribute('aria-label', '切换演示');
+  controls.setAttribute('aria-label', feature.originalImage ? '切换画风' : '切换演示');
   const stage = element('div', 'feature-stage');
   stage.id = `feature-stage-${index}`;
   const visual = element('div', 'feature-visual');
   const note = element('p', 'feature-note');
   note.setAttribute('aria-live', 'polite');
+  let result;
+  if (feature.originalImage) {
+    const original = comparisonFigure('原图', feature.originalAlt);
+    original.image.src = feature.originalImage;
+    result = comparisonFigure('生成图', '');
+    visual.classList.add('painting-comparison');
+    visual.append(original.figure, result.figure);
+  }
   stage.append(visual, note);
   const buttons = states.map(state => {
     const button = element('button', 'feature-option', state.label);
@@ -67,8 +88,15 @@ function renderFeature(project, index) {
     buttons.forEach((button, key) => {
       button.setAttribute('aria-pressed', String(key === position));
     });
-    visual.replaceChildren(renderChapterVisual(feature.kind, position, states[position]));
-    note.textContent = states[position].text;
+    const state = states[position];
+    if (result) {
+      result.image.alt = state.alt;
+      result.image.src = state.image;
+      result.caption.textContent = state.label;
+    } else {
+      visual.replaceChildren(renderChapterVisual(feature.kind, position, state));
+    }
+    note.textContent = state.text;
   }
   buttons.forEach((button, position) => {
     button.addEventListener('click', () => show(position));
@@ -228,7 +256,14 @@ function setupBookshelf(projects, chapters) {
     spine.append(element('span', 'book-number', volume(index + 1)), element('span', 'spine-title', title));
     const cover = element('span', 'book-cover');
     const art = element('span', 'cover-art');
-    art.innerHTML = drawings[projectTheme(project)];
+    if (project.coverImage) {
+      const image = element('img');
+      image.src = project.coverImage;
+      image.alt = '';
+      art.append(image);
+    } else {
+      art.innerHTML = drawings[projectTheme(project)];
+    }
     cover.append(element('span', 'book-number', `VOL. ${volume(index + 1)}`), element('strong', 'cover-title', title), art, element('span', 'cover-agent', project.agent));
     book.append(spine, cover, element('span', 'book-pages'));
     button.append(book);

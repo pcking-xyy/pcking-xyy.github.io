@@ -2,7 +2,7 @@
 export const content = {
   name: '夏杨阳', email: '2341501016@stu.suda.edu.cn',
   title: '夏杨阳 · 项目书架',
-  description: '夏杨阳的项目书架。翻阅烟火识别、乐泊停车客服、狼人杀智能主持、石拱桥可视化与 XOR 反向传播复现，查看演示、协作过程和成果。',
+  description: '夏杨阳的项目书架。翻阅烟火识别、乐泊停车客服、狼人杀智能主持、石拱桥可视化、XOR 反向传播复现与 AI 绘画大师，查看演示、协作过程和成果。',
   hero: {eyebrow: '个人作品集 · AGENT 实践', heading: ['与 AI 协作，', '把想法做成作品。'], introduction: '我是夏杨阳，关注计算机视觉、大模型应用与数据可视化。这里记录我与 AI 一起，将想法逐步实现的过程。', note: '以问题为起点，在实践中迭代。'},
   projectsHeading: '作品，让想法有迹可循。', projectsIntroduction: '从视觉识别、客服模型到数据表达与模型基础，记录每个项目的目标、Agent 协作与阶段成果。',
   contactHeading: '聊聊你的下一个想法。', contactText: '关于项目、AI 协作，或一个正在萌芽的想法，欢迎来信。',
@@ -95,5 +95,23 @@ export const content = {
         {title:'梯度核验',text:'在初始权重处，用链式法则手算 ∂L/∂W、∂L/∂b_h、∂L/∂v、∂L/∂b_o，再与两套框架的自动求导结果逐项比较：最大差值 1.4×10⁻¹⁷，属于双精度浮点的舍入范围。框架给出的梯度就是链式法则的结果，并不是黑箱。'},
         {title:'观察与结论',items:['隐藏单元分工：训练后 h₁ 只在输入 (1,0) 时接近 1，h₂ 只在 (0,1) 时接近 1，其余情况接近 0；输出层把这两个中间特征合并，XOR 就变成了可线性分开的问题。','300 轮时损失 0.028、概率约 0.97 与 0.03，已经能正确分类，但还没有完全收敛，继续训练损失仍会下降。','两个框架的差异来自浮点运算次序，不是算法差异；同一套数学在两个框架下给出同一条曲线。']},
         {title:'实践思考',text:'反向传播负责算梯度，Adam 负责决定沿梯度走多远。把两件事分开看，调整学习率、判断收敛和排查问题时都更有依据；手算一次梯度之后，代码里的 backward() 也不再是黑箱。'}]},
+    {id:'ai-painting-master',visual:'painting',coverImage:'./assets/painting-cover.webp',previewTitle:'AI 绘画大师',previewTag:'同一张原图的风格迁移',category:'图像生成',title:'AI 绘画大师',agent:'Codex',
+      summary:'上传一张图片，借用参考图的配色、笔触和纹理。本机应用提供 13 种内置画风，也接受自选参考图。下面用同一张角色截图展示四种实际生成效果。',
+      collaboration:'与 Codex 搭建本机绘画应用，接入参考图迁移和专用模型，用同图对比检查画风差别、轮廓和清晰度。',
+      outcome:'实现 13 种内置画风、自选参考图和原尺寸 PNG 导出。',
+      feature:{label:'本机实测',title:'同一张原图，四种画风',question:'同一张图换一种画风，人物轮廓会怎么变化？',
+        originalImage:'./assets/painting-original.webp',originalAlt:'原图：长发角色的侧脸特写，背景为深蓝紫色',
+        states:[
+          {label:'水彩',image:'./assets/painting-watercolor.webp',alt:'水彩效果：青绿色笔触覆盖背景，人物面部保留较浅的色块',text:'StyleID · 水彩参考图带来青绿洗色和有层次的笔触。'},
+          {label:'剪纸',image:'./assets/painting-paper-cut.webp',alt:'剪纸效果：蓝白色块勾勒人物侧脸和发丝',text:'StyleID · 剪纸参考图把明暗整理成蓝白色块，突出侧脸轮廓。'},
+          {label:'点彩',image:'./assets/painting-pointillism.webp',alt:'点彩效果：蓝色、橙色和红色颗粒覆盖头发、衣服和面部',text:'Fast Neural Style · 专用点彩模型用大小不同的色点拼出人物。'},
+          {label:'彩色马赛克',image:'./assets/painting-mosaic.webp',alt:'彩色马赛克效果：细暗线分隔多边形色片，沿着面部和头发排列',text:'Fast Neural Style · 专用马赛克模型有深色分隔线，形成多边形拼块。'},
+        ]},
+      technologies:['AdaIN','StyleID','StyleGallery','Fast Neural Style','ONNX','PyTorch','Flask'],
+      sections:[
+        {title:'参考图迁移',text:'AdaIN、StyleID 和 StyleGallery 以原图及参考图为输入，让生成结果借用参考图的颜色和纹理，同时尽可能保留构图。水彩参考来自温斯洛·霍默的《百慕大花园与平房》，剪纸参考来自菲利普·奥托·龙格的《红醋栗》。'},
+        {title:'固定画风',text:'点彩和彩色马赛克分别使用预训练权重，只需输入原图即可生成。两种权重来自 ONNX Model Zoo 的 Fast Neural Style 系列。'},
+        {title:'展示素材',text:'原图为站主提供的角色截图。四张结果均由本机应用使用同一张截图生成，保留 1535 × 821 的画面比例。此页展示预生成的结果。'},
+      ]},
   ],
 };
