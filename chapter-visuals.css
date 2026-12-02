@@ -28,7 +28,25 @@
 .painting-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .painting-comparison figure{min-width:0}
 .painting-comparison figcaption{font-size:13px;font-weight:650;color:var(--accent);margin-bottom:5px}
-.painting-comparison img{display:block;width:100%;height:auto;border-radius:8px;background:var(--wash)}
+.comparison-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-bottom:12px}
+.comparison-tools .feature-controls{padding:0;margin:0}
+.comparison-source{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
+.comparison-source select{min-height:44px;padding:5px 10px;border:1px solid var(--line);border-radius:5px;background:#fffefa;color:inherit;font:inherit}
+.comparison-image{position:relative;aspect-ratio:1535/821;overflow:hidden;border-radius:8px;background:var(--wash)}
+.comparison-image img{position:absolute;display:block;width:var(--image-width,100%);height:auto;max-width:none;left:var(--image-left,0%);top:var(--image-top,0%)}
+.comparison-image:not([data-state=ready]) img{visibility:hidden}
+.comparison-image-message{position:absolute;inset:0;display:grid;place-items:center;padding:8px;font-size:14px;color:var(--ink);text-align:center}
+.painting-comparison[data-region=face]{--image-width:200%;--image-left:-12%;--image-top:-56%}
+.painting-comparison[data-region=hair]{--image-width:200%;--image-left:-78%;--image-top:-40%}
+.painting-comparison[data-mode=slide] figure{grid-area:1/1}
+.painting-comparison[data-mode=slide]{grid-template-columns:minmax(0,1fr)}
+.painting-comparison[data-mode=slide] figure:last-child figcaption{text-align:right}
+.painting-comparison[data-mode=slide] figure:last-child .comparison-image{clip-path:inset(0 0 0 var(--comparison-split,50%) round 8px)}
+.comparison-divider{display:none}
+.painting-comparison[data-mode=slide] .comparison-divider{position:absolute;display:block;inset:0 auto 0 var(--comparison-split,50%);width:2px;transform:translateX(-50%);z-index:2;background:#fff;box-shadow:0 0 0 1px #0009;pointer-events:none}
+.comparison-slider{display:grid;margin-top:8px;color:var(--ink);font-size:14px;text-align:center}
+.comparison-slider input{width:100%;min-height:44px;margin:0;accent-color:var(--accent)}
+.case-detail-button{min-height:44px;padding:0 5px;border:0;background:none;color:var(--accent);font:inherit;text-decoration:underline;text-underline-offset:3px}
 .chapter-case{display:grid;gap:0;margin:0 0 30px}
 .chapter-case .detail-section{border-top:1px solid var(--line);padding:clamp(20px,3vw,30px) 0}
 .reader .chapter-case .detail-section h2{font:650 clamp(21px,2.8vw,28px)/1.45 var(--font);color:var(--ink);margin:0 0 10px}

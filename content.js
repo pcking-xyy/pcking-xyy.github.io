@@ -102,10 +102,10 @@ export const content = {
       feature:{label:'本机实测',title:'同一张原图，四种画风',question:'同一张图换一种画风，人物轮廓会怎么变化？',
         originalImage:'./assets/painting-original.webp',originalAlt:'原图：长发角色的侧脸特写，背景为深蓝紫色',
         states:[
-          {label:'水彩',image:'./assets/painting-watercolor.webp',alt:'水彩效果：青绿色笔触覆盖背景，人物面部保留较浅的色块',text:'StyleID · 水彩参考图带来青绿洗色和有层次的笔触。'},
-          {label:'剪纸',image:'./assets/painting-paper-cut.webp',alt:'剪纸效果：蓝白色块勾勒人物侧脸和发丝',text:'StyleID · 剪纸参考图把明暗整理成蓝白色块，突出侧脸轮廓。'},
-          {label:'点彩',image:'./assets/painting-pointillism.webp',alt:'点彩效果：蓝色、橙色和红色颗粒覆盖头发、衣服和面部',text:'Fast Neural Style · 专用点彩模型用大小不同的色点拼出人物。'},
-          {label:'彩色马赛克',image:'./assets/painting-mosaic.webp',alt:'彩色马赛克效果：细暗线分隔多边形色片，沿着面部和头发排列',text:'Fast Neural Style · 专用马赛克模型有深色分隔线，形成多边形拼块。'},
+          {id:'watercolor',label:'水彩',image:'./assets/painting-watercolor.webp',alt:'水彩效果：青绿色笔触覆盖背景，人物面部保留较浅的色块',text:'StyleID · 水彩参考图带来青绿洗色和有层次的笔触。'},
+          {id:'paper-cut',label:'剪纸',image:'./assets/painting-paper-cut.webp',alt:'剪纸效果：蓝白色块勾勒人物侧脸和发丝',text:'StyleID · 剪纸参考图把明暗整理成蓝白色块，突出侧脸轮廓。'},
+          {id:'pointillism',label:'点彩',image:'./assets/painting-pointillism.webp',alt:'点彩效果：蓝色、橙色和红色颗粒覆盖头发、衣服和面部',text:'Fast Neural Style · 专用点彩模型用大小不同的色点拼出人物。'},
+          {id:'mosaic',label:'彩色马赛克',image:'./assets/painting-mosaic.webp',alt:'彩色马赛克效果：细暗线分隔多边形色片，沿着面部和头发排列',text:'Fast Neural Style · 专用马赛克模型有深色分隔线，形成多边形拼块。'},
         ]},
       technologies:['AdaIN','StyleID','StyleGallery','Fast Neural Style','ONNX','PyTorch','Flask'],
       sections:[
@@ -128,11 +128,11 @@ export const content = {
           '部分模型需要方形画布。以这里的 1535 × 821 原图为例，StyleID 会先把它等比缩到 512 × 274，再临时延展上下边缘。生成结束后，应用去掉延展部分，把结果还原到原宽高。这个步骤让横图和竖图都能保留比例。',
           '导出尺寸与模型处理细节时使用的分辨率是两个指标。细发丝在缩小推理时可能合并成一片，放大导出后仍然只剩一片。点彩和马赛克接入后使用 768 × 768 的本机推理画布，保留了比 224 × 224 测试结果更多的小轮廓。',
         ]},
-        {visible:true,title:'同图实测观察',text:'切换上方画风时，可以对照鼻梁、下颌和头发边缘。四张示例反映了不同画风在同一构图下的变化。',items:[
-          '水彩把背景和头发带向青绿色，鼻梁和脸颊仍是较浅的连续块面。',
-          '剪纸把脸颊的明暗过渡变成蓝白块面，下颌线更醒目，发丝简化成成组的轮廓。',
-          '点彩让蓝色、橙色和红色的颗粒覆盖人物。部分细发丝融入颗粒，脸部的大轮廓仍可辨。',
-          '彩色马赛克用深色线条划分多边形色片。沿头发方向的细长色片和脸颊处较大的拼块形成区别。',
+        {visible:true,title:'同图实测观察',text:'切换上方画风时，可以对照鼻梁、下颌和头发边缘。四张示例反映了不同画风在同一构图下的变化。',observations:[
+          {style:'watercolor',region:'face',text:'水彩把背景和头发带向青绿色，鼻梁和脸颊仍是较浅的连续块面。'},
+          {style:'paper-cut',region:'face',text:'剪纸把脸颊的明暗过渡变成蓝白块面，下颌线更醒目，发丝简化成成组的轮廓。'},
+          {style:'pointillism',region:'hair',text:'点彩让蓝色、橙色和红色的颗粒覆盖人物。部分细发丝融入颗粒，脸部的大轮廓仍可辨。'},
+          {style:'mosaic',region:'hair',text:'彩色马赛克用深色线条划分多边形色片。沿头发方向的细长色片和脸颊处较大的拼块形成区别。'},
         ]},
         {title:'本机推理设置',text:'AdaIN 默认使用 CUDA，推理长边最高 1024 像素。走 CPU 或 CUDA 显存不足时以 768 像素处理。StyleID 与 StyleGallery 使用 512 × 512 画布。点彩和彩色马赛克使用 OpenCV DNN，在 CPU 上以 768 × 768 画布推理。'},
         {title:'模型与权重来源',links:[

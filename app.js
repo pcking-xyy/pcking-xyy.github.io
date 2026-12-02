@@ -1,4 +1,4 @@
-import { content } from './content.js?v=20261202-case';
+import { content } from './content.js?v=20261202-compare';
 import { renderChapterVisual } from './chapter-visuals.js?v=20261118-reader';
 const $ = selector => document.querySelector(selector);
 const text = (selector, value) => { $(selector).textContent = value; };
@@ -33,17 +33,123 @@ $('#email-link').href = $('#send-email').href = `mailto:${content.email}`;
 const projectTheme = project => (project.coverImage || Object.hasOwn(drawings, project.visual)) ? project.visual : 'fire';
 const volume = number => String(number).padStart(2, '0');
 
-function comparisonFigure(label, alt) {
+function comparisonFigure() {
   const figure = element('figure');
+  const caption = element('figcaption');
+  const viewport = element('div', 'comparison-image');
   const image = element('img');
-  image.alt = alt;
   image.width = 1535;
   image.height = 821;
   image.loading = 'lazy';
   image.decoding = 'async';
-  const caption = element('figcaption', '', label);
-  figure.append(caption, image);
-  return { figure, image, caption };
+  const message = element('span', 'comparison-image-message');
+  message.setAttribute('role', 'status');
+  viewport.append(image, message);
+  figure.append(caption, viewport);
+  let request = 0;
+
+  function show({ label, image: source, alt }) {
+    if (image.getAttribute('src') === source && viewport.dataset.state !== 'error') return;
+    const current = ++request;
+    caption.textContent = label;
+    image.alt = alt;
+    viewport.dataset.state = 'loading';
+    message.textContent = label + '加载中…';
+    message.hidden = false;
+    image.src = source;
+    image.decode().then(() => {
+      if (current !== request) return;
+      viewport.dataset.state = 'ready';
+      message.hidden = true;
+    }, () => {
+      if (current !== request) return;
+      viewport.dataset.state = 'error';
+      message.textContent = label + '暂时无法加载';
+    });
+  }
+
+  return { figure, viewport, show };
+}
+
+function paintingComparison(feature, visual) {
+  const original = { id: 'original', label: '原图', image: feature.originalImage, alt: feature.originalAlt };
+  const pictures = [original, ...feature.states];
+  const left = comparisonFigure();
+  const right = comparisonFigure();
+  const divider = element('span', 'comparison-divider');
+  divider.setAttribute('aria-hidden', 'true');
+  left.viewport.append(divider);
+  visual.classList.add('painting-comparison');
+  visual.append(left.figure, right.figure);
+
+  const tools = element('div', 'comparison-tools');
+  const label = element('label', 'comparison-source', '左侧对照图');
+  const source = element('select');
+  pictures.forEach(({ id, label }) => source.add(new Option(label, id)));
+  label.append(source);
+  tools.append(label);
+
+  const sliderLabel = element('label', 'comparison-slider');
+  const sliderText = element('span');
+  const slider = element('input');
+  slider.type = 'range';
+  slider.min = '0';
+  slider.max = '100';
+  slider.value = '50';
+  sliderLabel.append(sliderText, slider);
+
+  let selected = feature.states[0];
+  function show(state) {
+    selected = state;
+    if (source.value === selected.id) source.value = original.id;
+    left.show(pictures.find(picture => picture.id === source.value));
+    right.show(selected);
+    updateSlider();
+  }
+
+  function updateSlider() {
+    const percentage = Number(slider.value);
+    const reference = source.selectedOptions[0].textContent;
+    visual.style.setProperty('--comparison-split', percentage + '%');
+    divider.hidden = percentage === 0 || percentage === 100;
+    sliderText.textContent = reference + ' ' + percentage + '% · ' + selected.label + ' ' + (100 - percentage) + '%';
+  }
+
+  function addChoices(label, dataKey, entries) {
+    const group = element('div', 'feature-controls');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', label);
+    const buttons = entries.map(([, caption]) => {
+      const button = element('button', 'feature-option', caption);
+      button.type = 'button';
+      return button;
+    });
+    function select(value) {
+      visual.dataset[dataKey] = value;
+      buttons.forEach((button, index) => button.setAttribute('aria-pressed', String(entries[index][0] === value)));
+      if (dataKey === 'mode') sliderLabel.hidden = value !== 'slide';
+    }
+    entries.forEach(([value], index) => buttons[index].addEventListener('click', () => select(value)));
+    group.append(...buttons);
+    tools.append(group);
+    select(entries[0][0]);
+    return select;
+  }
+
+  const setMode = addChoices('对比方式', 'mode', [['parallel', '并排对比'], ['slide', '拖动对比']]);
+  const setRegion = addChoices('放大区域', 'region', [['full', '整图'], ['face', '脸部'], ['hair', '发丝']]);
+  slider.setAttribute('aria-label', '左侧图片显示比例');
+  slider.addEventListener('input', updateSlider);
+  source.addEventListener('change', () => show(selected));
+
+  function inspect(region) {
+    source.value = original.id;
+    slider.value = '50';
+    setMode('slide');
+    setRegion(region);
+  }
+
+  return { tools, sliderLabel, show, inspect };
 }
 
 function renderFeature(project, index) {
@@ -69,15 +175,11 @@ function renderFeature(project, index) {
   const visual = element('div', 'feature-visual');
   const note = element('p', 'feature-note');
   note.setAttribute('aria-live', 'polite');
-  let result;
-  if (feature.originalImage) {
-    const original = comparisonFigure('原图', feature.originalAlt);
-    original.image.src = feature.originalImage;
-    result = comparisonFigure('生成图', '');
-    visual.classList.add('painting-comparison');
-    visual.append(original.figure, result.figure);
-  }
-  stage.append(visual, note);
+  const comparison = feature.originalImage ? paintingComparison(feature, visual) : null;
+  if (comparison) stage.append(comparison.tools);
+  stage.append(visual);
+  if (comparison) stage.append(comparison.sliderLabel);
+  stage.append(note);
   const buttons = states.map(state => {
     const button = element('button', 'feature-option', state.label);
     button.type = 'button';
@@ -89,13 +191,8 @@ function renderFeature(project, index) {
       button.setAttribute('aria-pressed', String(key === position));
     });
     const state = states[position];
-    if (result) {
-      result.image.alt = state.alt;
-      result.image.src = state.image;
-      result.caption.textContent = state.label;
-    } else {
-      visual.replaceChildren(renderChapterVisual(feature.kind, position, state));
-    }
+    if (comparison) comparison.show(state);
+    else visual.replaceChildren(renderChapterVisual(feature.kind, position, state));
     note.textContent = state.text;
   }
   buttons.forEach((button, position) => {
@@ -112,7 +209,14 @@ function renderFeature(project, index) {
   controls.append(...buttons);
   block.append(header, controls, stage);
   show(0);
-  return block;
+  const inspect = comparison ? ({ style, region }) => {
+    const position = states.findIndex(state => state.id === style);
+    comparison.inspect(region);
+    show(position);
+    buttons[position].focus({ preventScroll: true });
+    block.scrollIntoView({ behavior: 'instant', block: 'start' });
+  } : null;
+  return { block, inspect };
 }
 
 function renderResultFigure(section) {
@@ -175,6 +279,7 @@ function renderProjects(projects) {
     project.technologies.forEach(tag=>tags.append(element('li','',tag)));
     sections.append(tags);
     const evidence = project.sections.find(section => section.highlight && section.image);
+    const demo = project.feature ? renderFeature(project, index) : null;
     project.sections.forEach(section => {
       if (section === evidence || ['任务目标', 'Agent 协作'].includes(section.title)) return;
       const block = element('div','detail-section');
@@ -184,6 +289,20 @@ function renderProjects(projects) {
       if(section.items || section.steps) {
         const list=section.steps ? element('ol', 'case-steps') : element('ul');
         (section.steps || section.items).forEach(value=>list.append(element('li','',value)));
+        block.append(list);
+      }
+      if (section.observations) {
+        const list = element('ul');
+        section.observations.forEach(observation => {
+          const item = element('li', '', observation.text);
+          const button = element('button', 'case-detail-button', '查看细节');
+          button.type = 'button';
+          const style = project.feature.states.find(state => state.id === observation.style);
+          button.setAttribute('aria-label', '查看' + style.label + '细节');
+          button.addEventListener('click', () => demo.inspect(observation));
+          item.append(' ', button);
+          list.append(item);
+        });
         block.append(list);
       }
       if (section.links) {
@@ -238,7 +357,7 @@ function renderProjects(projects) {
       icon.textContent=details.open?'−':'+';
     });
     article.append(intro, facts);
-    if (project.feature) article.append(renderFeature(project, index));
+    if (demo) article.append(demo.block);
     if (caseSections) article.append(caseSections);
     if (evidence) article.append(renderResultFigure(evidence));
     article.append(details);
