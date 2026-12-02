@@ -109,9 +109,42 @@ export const content = {
         ]},
       technologies:['AdaIN','StyleID','StyleGallery','Fast Neural Style','ONNX','PyTorch','Flask'],
       sections:[
-        {title:'参考图迁移',text:'AdaIN、StyleID 和 StyleGallery 以原图及参考图为输入，让生成结果借用参考图的颜色和纹理，同时尽可能保留构图。水彩参考来自温斯洛·霍默的《百慕大花园与平房》，剪纸参考来自菲利普·奥托·龙格的《红醋栗》。'},
-        {title:'固定画风',text:'点彩和彩色马赛克分别使用预训练权重，只需输入原图即可生成。两种权重来自 ONNX Model Zoo 的 Fast Neural Style 系列。'},
-        {title:'展示素材',text:'原图为站主提供的角色截图。四张结果均由本机应用使用同一张截图生成，保留 1535 × 821 的画面比例。此页展示预生成的结果。'},
+        {visible:true,title:'项目介绍',text:[
+          '这个项目尝试把同一张图片处理成不同画风，同时让人物的位置、姿态和画面构图仍然可辨。比如上面的角色截图提供人物和背景，水彩参考图则提供配色、笔触和纹理。',
+          '本机应用把选图、生成和保存放在同一界面。13 种内置画风中，11 种基于参考图，点彩和彩色马赛克各用一个专用模型。也可以上传自己的参考图，试用内置列表之外的风格。',
+        ]},
+        {visible:true,title:'从原图到 PNG',text:'以下四步在本机应用中完成。上方网页演示使用同一张原图的四个预生成结果。',steps:[
+          '上传 JPG、PNG 或 WebP 原图。',
+          '选择内置画风，或上传自己的参考图。',
+          '参考图画风可切换模型。点击「生成画作」预览结果。',
+          '点击「保存结果」，导出与原图显示宽高一致的 PNG。',
+        ]},
+        {visible:true,title:'两种生成方式',text:[
+          '参考图迁移走双图输入。AdaIN 将原图特征的统计量调整到接近参考图，再解码成图。StyleID 在扩散模型去噪时注入参考图的特征。StyleGallery 先匹配两张图的相似区域，再优化局部风格。',
+          '点彩和彩色马赛克走单图输入。色点或拼块已经学在各自的预训练权重里，选好画风后，应用直接用对应的 ONNX 模型处理原图。上方的水彩和剪纸由 StyleID 生成，另外两张来自各自的专用模型。',
+        ]},
+        {visible:true,title:'开发过程与取舍',text:[
+          '先用 AdaIN 跑通上传到出图的流程，再接入 StyleID 和 StyleGallery。增加画风时，我把同一张原图的结果放在一起，检查色彩接近时，笔触、线条或块面是否还能区分。点彩和彩色马赛克因此带来了更容易辨认的纹理差异。',
+          '部分模型需要方形画布。以这里的 1535 × 821 原图为例，StyleID 会先把它等比缩到 512 × 274，再临时延展上下边缘。生成结束后，应用去掉延展部分，把结果还原到原宽高。这个步骤让横图和竖图都能保留比例。',
+          '导出尺寸与模型处理细节时使用的分辨率是两个指标。细发丝在缩小推理时可能合并成一片，放大导出后仍然只剩一片。点彩和马赛克接入后使用 768 × 768 的本机推理画布，保留了比 224 × 224 测试结果更多的小轮廓。',
+        ]},
+        {visible:true,title:'同图实测观察',text:'切换上方画风时，可以对照鼻梁、下颌和头发边缘。四张示例反映了不同画风在同一构图下的变化。',items:[
+          '水彩把背景和头发带向青绿色，鼻梁和脸颊仍是较浅的连续块面。',
+          '剪纸把脸颊的明暗过渡变成蓝白块面，下颌线更醒目，发丝简化成成组的轮廓。',
+          '点彩让蓝色、橙色和红色的颗粒覆盖人物。部分细发丝融入颗粒，脸部的大轮廓仍可辨。',
+          '彩色马赛克用深色线条划分多边形色片。沿头发方向的细长色片和脸颊处较大的拼块形成区别。',
+        ]},
+        {title:'本机推理设置',text:'AdaIN 默认使用 CUDA，推理长边最高 1024 像素。走 CPU 或 CUDA 显存不足时以 768 像素处理。StyleID 与 StyleGallery 使用 512 × 512 画布。点彩和彩色马赛克使用 OpenCV DNN，在 CPU 上以 768 × 768 画布推理。'},
+        {title:'模型与权重来源',links:[
+          ['PyTorch AdaIN 实现','https://github.com/naoto0804/pytorch-AdaIN'],
+          ['StyleID','https://github.com/jiwoogit/StyleID'],
+          ['StyleGallery','https://github.com/iiiiiiiword/StyleGallery'],
+          ['ONNX Model Zoo · Fast Neural Style','https://github.com/onnx/models/tree/main/validated/vision/style_transfer/fast_neural_style'],
+        ]},
+        {title:'示例与参考画来源',text:'原图为站主提供的 1535 × 821 角色截图，四张示例均由本机应用处理同一张截图生成。水彩和剪纸分别使用大都会艺术博物馆的两幅公共领域作品作为参考。',links:[
+          ['温斯洛·霍默《百慕大花园与平房》','https://www.metmuseum.org/art/collection/search/11121'],
+          ['菲利普·奥托·龙格《红醋栗》','https://www.metmuseum.org/art/collection/search/392333'],
+        ]},
       ]},
   ],
 };

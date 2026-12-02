@@ -1,4 +1,4 @@
-import { content } from './content.js?v=20261202-painting';
+import { content } from './content.js?v=20261202-case';
 import { renderChapterVisual } from './chapter-visuals.js?v=20261118-reader';
 const $ = selector => document.querySelector(selector);
 const text = (selector, value) => { $(selector).textContent = value; };
@@ -169,6 +169,7 @@ function renderProjects(projects) {
     summary.append(action,icon);
     details.append(summary);
     const sections = element('div','detail-sections');
+    const caseSections = project.sections.some(section => section.visible) ? element('div', 'chapter-case') : null;
     const tags = element('ul','project-tags');
     tags.setAttribute('aria-label','项目技术');
     project.technologies.forEach(tag=>tags.append(element('li','',tag)));
@@ -178,10 +179,22 @@ function renderProjects(projects) {
       if (section === evidence || ['任务目标', 'Agent 协作'].includes(section.title)) return;
       const block = element('div','detail-section');
       block.append(element('h2','',section.title));
-      if(section.text) block.append(element('p','',section.text));
-      if(section.items) {
-        const list=element('ul','');
-        section.items.forEach(value=>list.append(element('li','',value)));
+      const paragraphs = Array.isArray(section.text) ? section.text : [section.text];
+      paragraphs.filter(Boolean).forEach(paragraph => block.append(element('p', '', paragraph)));
+      if(section.items || section.steps) {
+        const list=section.steps ? element('ol', 'case-steps') : element('ul');
+        (section.steps || section.items).forEach(value=>list.append(element('li','',value)));
+        block.append(list);
+      }
+      if (section.links) {
+        const list = element('ul', 'case-source-links');
+        section.links.forEach(([label, href]) => {
+          const link = element('a', '', label);
+          link.href = href;
+          const item = element('li');
+          item.append(link);
+          list.append(item);
+        });
         block.append(list);
       }
       if(section.table) {
@@ -216,7 +229,7 @@ function renderProjects(projects) {
         if(section.figureCaption) figure.append(element('figcaption','',section.figureCaption));
         block.append(figure);
       }
-      sections.append(block);
+      (section.visible ? caseSections : sections).append(block);
     });
     details.append(sections);
     details.addEventListener('toggle',()=>{
@@ -226,6 +239,7 @@ function renderProjects(projects) {
     });
     article.append(intro, facts);
     if (project.feature) article.append(renderFeature(project, index));
+    if (caseSections) article.append(caseSections);
     if (evidence) article.append(renderResultFigure(evidence));
     article.append(details);
     fragment.append(article);
