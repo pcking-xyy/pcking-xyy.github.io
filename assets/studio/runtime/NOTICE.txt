@@ -1,0 +1,10 @@
+Fast Neural Style — ONNX Model Zoo, Apache-2.0 (LICENSE-models.txt)
+https://huggingface.co/onnxmodelzoo/mosaic-9
+https://huggingface.co/onnxmodelzoo/pointilism-9
+Web adaptations: square spatial input/output dimensions declared dynamic;
+constant initializers removed from graph inputs. Weights unchanged.
+Original SHA256 mosaic-9: fa646dedade881243f8d5a2ceb7de2b93675b21fc24f7482894ac4851a9a0a47
+Original SHA256 pointilism-9: 5ee2b8d4d6bc60a777f54e0fe96a1b717360a004b79d56c67390d4a975b14d98
+
+ONNX Runtime Web 1.22.0 (MIT, LICENSE-ORT.txt and ThirdPartyNotices.txt)
+https://github.com/microsoft/onnxruntime/tree/v1.22.0

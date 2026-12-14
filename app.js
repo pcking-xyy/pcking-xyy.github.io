@@ -1,4 +1,4 @@
-import { content } from './content.js?v=20261202-compare';
+import { content } from './content.js?v=20261214-paint1';
 import { renderChapterVisual } from './chapter-visuals.js?v=20261118-reader';
 const $ = selector => document.querySelector(selector);
 const text = (selector, value) => { $(selector).textContent = value; };
@@ -18,7 +18,7 @@ const outcomes = {
   'werewolf':'让五人局的主持系统引导游戏、控制倒计时，并通过手势统计投票。',
   'stone-bridges':'把桥梁资料整理成四种图表，从年代、位置和结构三个角度比较石拱桥。',
   'xor-mlp':'在两个框架中复现 XOR 训练，四个样本全部判对，并用手算结果核验自动求导。',
-  'ai-painting-master':'同一张原图，四种画风可拖动对比。本机应用支持 13 种内置风格和原尺寸导出。'
+  'ai-painting-master':'用自己的照片生成点彩或马赛克，浏览 13 种画风，对照三个模型的实测效果。'
 };
 function poster(theme) {
   const etch = Array.from({length:13},(_,index) => '<path transform="translate(0 '+index*4+')" d="M-20 142Q45 143 78 116T225 84"/>').join('');
@@ -272,6 +272,14 @@ function renderProjects(projects) {
     article.hidden = true;
     const headingId = `project-heading-${index}`;
     article.setAttribute('aria-labelledby', headingId);
+    if (project.visual === 'painting') {
+      article.classList.add('paint');
+      article.innerHTML = '<h1 class="project-title" tabindex="-1">AI 绘画大师</h1><p role="status">正在打开作品…</p>';
+      article.removeAttribute('aria-labelledby');
+      article.setAttribute('aria-label', project.title);
+      fragment.append(article);
+      return;
+    }
     const intro = element('div', 'project-intro');
     const metadata = element('div', 'project-meta');
     metadata.append(element('span','project-number',`CH. ${volume(index + 1)}`),element('span','project-category',project.category));
@@ -596,7 +604,20 @@ function setupBookshelf(projects, chapters) {
       }
       chapterLink('#chapter-prev', projects[index - 1], '← 上一章');
       chapterLink('#chapter-next', projects[index + 1], '下一章 →');
-      chapters[index].querySelector('.project-title').focus({ preventScroll: true });
+      const chapter = chapters[index];
+      if (chapter.classList.contains('paint') && !chapter.dataset.mounted) {
+        chapter.dataset.mounted = 'loading';
+        import('./painting.js?v=1').then(({ paintingChapter }) => {
+          paintingChapter(chapter, feature => renderFeature({feature}, index));
+          chapter.dataset.mounted = 'ready';
+          if (!chapter.hidden) chapter.querySelector('.project-title').focus({preventScroll:true});
+        }).catch(error => {
+          console.error(error);
+          chapter.innerHTML = '<h1 class="project-title" tabindex="-1">AI 绘画大师</h1><p>作品加载失败，请刷新页面重试。</p>';
+          delete chapter.dataset.mounted;
+        });
+      }
+      chapter.querySelector('.project-title').focus({ preventScroll: true });
       window.scrollTo({top:0,behavior:'instant'});
     } else if (hash === '#projects') {
       select(selected, true);

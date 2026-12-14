@@ -1,0 +1,395 @@
+import { mountStudio } from './paint-studio.js?v=1';
+
+const asset = key => './assets/studio/' + key + '.webp';
+const original = './assets/painting-original.webp';
+const met = 'https://www.metmuseum.org/art/collection/search/';
+const commons = 'https://commons.wikimedia.org/wiki/File:';
+const groups = ['全部','经典名画','东方艺术','绘画与手工','纹理与图案','专用神经网络'];
+const styles = [
+  ['watercolor','水彩',3,'脸颊被分成浅色笔触，嘴唇的暖红与发丝的青绿形成反差。','霍默《百慕大花园与平房》',met+'11121'],
+  ['paper-cut','剪纸',3,'蓝灰背景和纸白侧脸相接，鼻梁和下颌靠剪影划分。','龙格《红醋栗》',met+'392333'],
+  ['pointillism','点彩',5,'蓝橙色点聚成大块明暗，细发丝融进了颗粒。','点彩专用权重','https://huggingface.co/onnxmodelzoo/pointilism-9'],
+  ['mosaic','彩色马赛克',5,'深线分隔出多边形色片，发梢处的拼块比较细长。','马赛克专用权重','https://huggingface.co/onnxmodelzoo/mosaic-9'],
+  ['starry-night','星月夜',1,'细密的蓝色短线沿头发铺开，鼻尖附近出现偏黄的亮点。','梵高《星月夜》',commons+'Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg'],
+  ['scream','呐喊',1,'红褐与灰蓝交错，脸颊的弧线像一层层波纹。','蒙克《呐喊》',commons+'Edvard_Munch_-_The_Scream_-_NG.M.00939_-_National_Museum_of_Art,_Architecture_and_Design.jpg'],
+  ['water-lilies','睡莲',1,'蓝绿色覆盖了暗部，粉紫色散落在发丝与背景之间。','莫奈《睡莲》',commons+'Claude_Monet_-_Water_Lilies_-_1933.1157_-_Art_Institute_of_Chicago.jpg'],
+  ['turner','运输船失事',1,'暗褐色吞没背景，面部的亮处像从阴影里浮出来。','透纳《运输船失事》',commons+'Joseph_Mallord_William_Turner_-_The_Wreck_of_a_Transport_Ship_(c._1810).jpg'],
+  ['great-wave','神奈川冲浪里',2,'米色底上出现蓝黑线条，画面右侧保留了较多彩色纹理。','葛饰北斋《神奈川冲浪里》',met+'56353'],
+  ['ink-landscape','山水图',2,'浅褐色纸面上，竖向墨线勾出发丝，脸部留白更多。','王翚《山水图》',met+'36071'],
+  ['sketch','素描',3,'脸颊的灰色排线比鼻尖细碎，纸张底色透过亮部。','康斯特布尔《池塘周围有树的风景》','https://www.clevelandart.org/art/1929.551'],
+  ['stripes','条纹',4,'彩色斜线顺着发丝弯曲，亮部有些五官被色带遮住。','本项目绘制的多色斜纹'],
+  ['bricks','砖纹',4,'砖红色覆盖暗部，灰缝穿过嘴角，材质感也干扰了面部识别。','Rob Tuytel · Red Bricks 04','https://polyhaven.com/a/red_bricks_04']
+].map(([id,label,group,observation,source,url],i) => {
+  const model = i < 2 ? 'StyleID' : group === 5 ? 'Fast Neural Style' : 'AdaIN';
+  const image = asset(id+'-'+(group === 5 ? '768' : model.toLowerCase()));
+  return { id,label,group,observation,source,url,model,image,alt:label+'效果，'+observation,text:model+' · '+observation };
+});
+const link = (name,url) => url ? `<a href="${url}" target="_blank" rel="noopener">${name} ↗</a>` : name;
+const picture = (src,label) => `<button class="p-photo" aria-label="放大查看${label}"><img loading="lazy" src="${src}" alt="${label}"></button>`;
+const tabs = labels => labels.map((label,i)=>`<button aria-pressed="${!i}">${label}</button>`).join('');
+function activate(parent, index) {
+  [...parent.children].forEach((btn,i)=>btn.setAttribute('aria-pressed',i===index));
+}
+function choices(parent,update) {
+  [...parent.children].forEach((btn,i)=>btn.onclick=()=>{activate(parent,i);update(i);});
+  update(0);
+}
+function jump(node) {
+  node.focus({preventScroll:true});
+  node.scrollIntoView({block:'start',behavior:'instant'});
+}
+const names = ['项目概览','在线绘画','作品画廊','模型实验','迁移原理','系统实现','实验优化','项目总结','参考资料'];
+const titles = ['','用一张照片，做一幅画','一张原图，十三种画风','换个模型，画面会怎样？','颜色和笔触是怎样迁移的？','从本机应用到网页','同样的导出尺寸，为什么清晰度不同？','我在这个项目中做了什么？','参考资料与作品来源'];
+function section(i, body) {
+  return `<section class="p-part" tabindex="-1" aria-labelledby="p-title-${i}">
+    <div class="p-kicker">0${i+1}　/　${names[i]}</div>
+    <h2 id="p-title-${i}">${titles[i]}</h2>${body}</section>`;
+}
+export function paintingChapter(root, galleryFeature) {
+  const $ = sel => root.querySelector(sel);
+  root.innerHTML = `
+    <section class="p-intro p-part" tabindex="-1">
+      <div>
+        <div class="p-kicker">CH. 06　 /　人工智能课程 · 期末作品</div>
+        <h1 class="project-title" tabindex="-1">AI 绘画大师</h1>
+        <p class="p-lead">换一种笔触，还能认出同一张脸吗？</p>
+        <p>我用一张角色截图测试了 13 种画风。试着沿着鼻梁和发丝移动分界线，看看哪些轮廓留了下来。你也可以拿自己的照片试一试。</p>
+        <div class="p-actions p-links"><button class="p-main" data-jump="1">立即体验　↓</button><button data-jump="2">浏览画廊</button><button data-jump="3">模型对比</button><button data-jump="4">技术原理</button></div>
+        <small>夏杨阳　 /　协作工具 Codex　 /　神经风格迁移</small>
+      </div>
+      <figure><div class="p-cover">
+        <img src="${original}" alt="深蓝紫色长发角色原图"><img src="${styles[0].image}" alt="水彩"><img src="${styles[3].image}" alt="彩色马赛克">
+        <span>原图</span><span>水彩</span><span>彩色马赛克</span>
+      </div><figcaption>同一处轮廓，三段画面　 /　原图与两张本机生成作品</figcaption></figure>
+    </section>
+    <nav class="p-nav" aria-label="本章导航">${names.map((name,i)=>`<button data-jump="${i}">${name}</button>`).join('')}</nav>
+    ${section(1,'<p>选一张照片，或直接用示例图。两种画风由浏览器现场生成，关掉页面后不会保留照片。</p><div id="p-live"></div>')}
+    ${section(2,`<p>下面的作品由本机完整版预先生成。选一幅看细节，或者把左侧原图换成另一种画风。</p>
+      <div class="p-actions p-filters" aria-label="筛选画风" role="group">${tabs(groups)}</div>
+      <div class="p-gallery"></div><div class="p-actions p-observations"></div>`)}
+    ${section(3,'<div class="p-lab"></div>')}
+    ${section(4,'<div class="p-theory"></div>')}
+    ${section(5,systemDesign())}
+    ${section(6,experiments())}
+    ${section(7,reflection())}
+    ${section(8,sources())}
+    <dialog aria-label="查看大图"><button autofocus>关闭 ×</button><img alt=""><p></p></dialog>`;
+  const parts = root.querySelectorAll('.p-part');
+  root.querySelectorAll('[data-jump]').forEach(btn=>btn.onclick=()=>jump(parts[btn.dataset.jump]));
+  const nav = $('.p-nav');
+  let current = -1;
+  function trackSection() {
+    if (root.hidden) return;
+    let index = 0;
+    parts.forEach((part,i)=>{ if(part.getBoundingClientRect().top<=Math.min(240,innerHeight/3))index=i; });
+    if (index===current) return;
+    current=index;
+    nav.querySelector('[aria-current]')?.removeAttribute('aria-current');
+    const item=nav.children[index];
+    item.setAttribute('aria-current','location');
+    const first = nav.children[Math.max(0,index-1)];
+    if (item.offsetLeft<nav.scrollLeft || item.offsetLeft+item.offsetWidth>nav.scrollLeft+nav.clientWidth)
+      nav.scrollLeft=first.offsetLeft;
+  }
+  window.addEventListener('scroll',trackSection,{passive:true});
+  trackSection();
+  const dialog = $('dialog');
+  root.addEventListener('click', e=>{
+    const button = e.target.closest('.p-photo');
+    if (!button) return;
+    const image = button.querySelector('img');
+    $('dialog img').src = image.src;
+    $('dialog img').alt = $('dialog p').textContent = image.alt;
+    dialog.showModal();
+  });
+  $('dialog button').onclick = () => dialog.close();
+  dialog.onclick = e=>{if(e.target===dialog)dialog.close();};
+  root.addEventListener('error',e=>{
+    if (e.target.matches('img') && !e.target.closest('.comparison-image')) {
+      e.target.alt = '图片暂时无法加载，请刷新后重试';
+    }
+  },true);
+  mountStudio($('#p-live'), original);
+  gallery($('.p-gallery'),galleryFeature,$('.p-filters'),$('.p-observations'));
+  lab($('.p-lab'));
+  principle($('.p-theory'));
+  choices($('.p-screens'),i=>{
+    const captions=['上传人像，选中水彩与 StyleID','改用自选参考画，切换到 AdaIN','选择专用马赛克模型后，生成并保存 PNG'];
+    $('.p-app').innerHTML=picture(asset(['app-select','app-custom','app-result'][i]),captions[i])+'<figcaption>'+captions[i]+' · 本机界面实录，点击放大</figcaption>';
+  });
+  choices($('.p-resolutions'),i=>{
+    const size = [224,384,512,768][i];
+    $('.p-zoom').innerHTML=picture(asset('mosaic-'+size),size+' 像素画布的马赛克')+
+      '<figcaption>同一区域放大 · '+size+' × '+size+' 推理　 /　点击看整图</figcaption>';
+  });
+  root.querySelectorAll('[data-pair]').forEach(btn=>btn.onclick=()=>{
+    $('.p-filters button').click();
+    const [a,b]=btn.dataset.pair.split(',');
+    $('.p-gallery button[data-id="'+b+'"]').click();
+    const left=$('.comparison-source select');
+    left.value=a;
+    left.dispatchEvent(new Event('change'));
+    const mode=$('.comparison-tools [aria-label="对比方式"]');
+    mode.firstElementChild.click();
+    $('.comparison-tools [aria-label="放大区域"]').firstElementChild.click();
+    jump($('.comparison-tools'));
+  });
+}
+
+function gallery(root,create,filters,observations) {
+  const {block,inspect} = create({ label:'本机实测',title:'同图对照',originalImage:original,originalAlt:'角色侧脸原图',states:styles });
+  root.append(block);
+  const controls = block.querySelector('.feature-controls');
+  const buttons = [...controls.children];
+  const tools=block.querySelector('.comparison-tools');
+  tools.tabIndex=-1;
+  tools.setAttribute('role','group');
+  tools.setAttribute('aria-label','画作对照与局部放大');
+  const info=document.createElement('div');
+  info.className='p-info';
+  tools.before(info);
+  const pager=document.createElement('div');
+  pager.className='p-actions p-pager';
+  pager.innerHTML='<button>← 上一幅</button><button>下一幅 →</button>';
+  controls.after(pager);
+  let current=0;
+  function show(i) {
+    current=i;
+    const s=styles[i];
+    info.innerHTML=(s.group===5 ? '' : picture(asset('ref-'+s.id),'参考画 · '+s.source))+
+      `<div><strong>${s.label}　/　${s.model}</strong>
+      <p>${s.group===5?'单图输入，画风由专用模型决定。':'参考画　'}${link(s.source,s.url)}</p></div>`+
+      picture(s.image,'放大作品 · '+s.label);
+  }
+  function move(step) {
+    let i=current;
+    do {i=(i+step+buttons.length)%buttons.length;} while(buttons[i].hidden);
+    buttons[i].click();
+    return buttons[i];
+  }
+  pager.firstChild.onclick=()=>move(-1);
+  pager.lastChild.onclick=()=>move(1);
+  buttons.forEach((btn,i)=>{
+    const s=styles[i];
+    btn.dataset.id=s.id;
+    btn.insertAdjacentHTML('afterbegin',`<img loading="lazy" src="${asset('thumb-'+s.id)}" alt="">`);
+    btn.addEventListener('click',e=>{
+      show(i);
+      if(e.isTrusted && tools.getBoundingClientRect().bottom>innerHeight*.65)
+        pager.scrollIntoView({block:'start',behavior:'instant'});
+    });
+    btn.addEventListener('keydown',e=>{
+      if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      move(e.key==='ArrowRight'?1:-1).focus();
+    },true);
+    if(i<4) {
+      const shortcut=document.createElement('button');
+      shortcut.textContent=s.label+' · '+(i<2?'看脸部':'看发丝');
+      shortcut.setAttribute('aria-label','查看'+s.label+'细节');
+      shortcut.onclick=()=>{
+        filters.firstElementChild.click();
+        show(i);
+        inspect({style:s.id,region:i<2?'face':'hair'});
+        tools.scrollIntoView({block:'start',behavior:'instant'});
+        tools.focus({preventScroll:true});
+      };
+      observations.append(shortcut);
+    }
+  });
+  choices(filters,group=>{
+    buttons.forEach((btn,i)=>btn.hidden=group!==0 && styles[i].group!==group);
+    buttons.find(btn=>!btn.hidden).click();
+  });
+}
+
+const models = [
+  ['AdaIN','adain','长边 1024','调整特征通道的均值和标准差。'],
+  ['StyleID','styleid','512 × 512','在扩散去噪时注入参考画的注意力特征。'],
+  ['StyleGallery','stylegallery','512 × 512','先匹配图像区域，再对局部风格进行优化。']
+];
+const samples = [
+  [[0.692,'下唇的红色还在，脸颊却混进了花园里的横向纹理。'],[25.539,'鼻侧和下颌出现一层层短笔触，冷暖色块边界清楚。'],[87.646,'蓝绿头发与面部明暗分离，鼻梁附近的过渡较柔和。']],
+  [[0.490,'蓝灰色覆盖整张图，鼻子保留了原有的明暗。'],[25.627,'浅色侧脸与蓝灰头发的分界很清楚，发丝简化成线。'],[69.089,'失效案例。脸部缩成一块近乎空白的纸片，嘴唇和下颌丢失。']]
+];
+function lab(root) {
+  root.innerHTML=`<p>同一张 1535 × 821 的人像，换两幅参考画，各用三个模型跑一次。先看鼻梁能否认出，再看笔触从哪里来。</p>
+    <div class="p-actions p-ref-tabs">${tabs(['水彩','剪纸'])}</div>
+    <div class="p-panel">
+      <div class="p-inputs"></div>
+      <div class="p-actions p-modes">${tabs(['三图并排','拖动对比','盲选挑战'])}</div>
+      <div class="p-outputs"></div>
+    </div>
+    <p class="p-caption">本机预生成 · RTX 4060 Laptop GPU（8 GB）。时间为本机应用单次完整请求，含读图、模型加载、推理与 PNG 编码。每次重新加载权重，进程启动和缓存状态不同，结果仅作本次体验参考。</p>
+    <details><summary>查看三种方法的实验设置</summary>
+      <p>AdaIN 用 VGG 编码，原图长边 1024，参考画长边 512。StyleID 使用 SD 1.5、20 步 DDIM。StyleGallery 使用 Hyper 版、DINOv2 区域匹配，优化 28 步，每步迭代 3 次，本机关闭了深度和 SAM 预处理。后两者对原图等比补边，对参考画居中裁方。</p>
+      <p>这里对照各自在应用中的默认配置。不同输入分辨率与预处理也会影响结果，不能据此给算法做普遍排名。</p>
+    </details>`;
+  const out=root.querySelector('.p-outputs');
+  let ref=0,mode=0;
+  function draw() {
+    const s=styles[ref];
+    const src=i=>asset(s.id+'-'+models[i][1]);
+    const caption=i=>`<strong>${models[i][0]} · ${samples[ref][i][0].toFixed(2)} 秒</strong><small>${models[i][2]} px</small><p>${samples[ref][i][1]}</p>`;
+    if(mode===1) {
+      const select = label=>`<label>${label} <select>${models.map(([name])=>'<option>'+name+'</option>').join('')}</select></label>`;
+      out.innerHTML=`<div class="p-actions">${select('左图')}${select('右图')}</div>
+        <div class="p-sheet"><img alt=""><img alt=""><i></i></div><label class="p-slide">左图占比 <input type="range" min="0" max="100" value="50"><output></output></label>
+        <div class="p-two"></div>`;
+      const pair=[...out.querySelectorAll('select')];
+      const slider=out.querySelector('input');
+      const [a,b]=out.querySelectorAll('img');
+      pair[1].selectedIndex=1;
+      function update(change) {
+        if(pair[0].value===pair[1].value) pair[1-change].selectedIndex=(pair[change].selectedIndex+1)%3;
+        const indices=pair.map(el=>el.selectedIndex);
+        [a,b].forEach((img,j)=>{img.src=src(indices[j]);img.alt=pair[j].value;});
+        out.querySelector('.p-two').innerHTML=indices.map(i=>'<div>'+caption(i)+'</div>').join('');
+      }
+      pair.forEach((el,i)=>el.onchange=()=>update(i));
+      slider.oninput=()=>{
+        b.style.clipPath='inset(0 0 0 '+slider.value+'%)';
+        out.querySelector('i').style.left=slider.value+'%';
+        out.querySelector('i').hidden=['0','100'].includes(slider.value);
+        slider.nextElementSibling.value=slider.value+'%';
+      };
+      update(0);
+      slider.oninput();
+      return;
+    }
+    const order=[0,1,2], blind=mode===2;
+    if(blind) for(let j=2;j>0;j--){
+      const k=Math.floor(Math.random()*(j+1));
+      [order[j],order[k]]=[order[k],order[j]];
+    }
+    out.innerHTML=(blind?'<p role="status">你更喜欢哪一种？点击图片放大，选一幅揭晓模型。</p>':'')+
+      '<div class="p-three">'+order.map((i,j)=>`<figure>${picture(src(i),blind?'作品 '+'ABC'[j]:models[i][0]+' · '+s.label)}
+        <figcaption>${blind?'<button>我选 '+'ABC'[j]+'</button>':caption(i)}</figcaption></figure>`).join('')+'</div>';
+    if(blind) {
+      const captions=out.querySelectorAll('figcaption');
+      captions.forEach((el,j)=>el.firstChild.onclick=()=>{
+        captions.forEach((item,k)=>{
+          item.innerHTML=caption(order[k])+'<p>'+models[order[k]][3]+'</p>';
+          item.parentElement.classList.toggle('picked',j===k);
+        });
+        out.querySelector('[role=status]').textContent='你选了 '+ 'ABC'[j]+' · '+models[order[j]][0]+'。仅本页揭晓，不记录投票。';
+        const again=document.createElement('button');
+        again.textContent='再试一次';
+        again.onclick=draw;
+        out.append(again);
+        again.focus({preventScroll:true});
+      });
+    }
+  }
+  choices(root.querySelector('.p-modes'),i=>{mode=i;draw();});
+  choices(root.querySelector('.p-ref-tabs'),i=>{
+    ref=i;
+    root.querySelector('.p-inputs').innerHTML=picture(original,'角色原图')+'<span>原图</span> ＋ '+
+      picture(asset('ref-'+styles[i].id),styles[i].source)+'<span>'+styles[i].source+'</span>';
+    draw();
+  });
+}
+
+function principle(root) {
+  const steps=[
+    ['原始图片',original,'同一张角色截图','内容决定人物在哪里。先记住鼻梁的转折和下唇的高度，最后再回来检查这些位置。'],
+    ['内容特征',original,'512 个通道 · 69 × 128','编码器把原图变成一组有空间位置的特征图。本次取索引 506 的通道，均值为 5.582，标准差为 3.877。'],
+    ['风格特征',asset('ref-watercolor'),'512 个通道 · 43 × 64','同一个编码器读取霍默的水彩画。这个通道的均值为 0.017，标准差为 0.188。两张图不需要逐个像素对应。'],
+    ['特征融合',asset('ref-watercolor'),'均值 5.582 → 0.017　 /　标准差 3.877 → 0.188','先把内容特征按通道标准化，再乘风格标准差、加风格均值。原来哪些位置响应较强仍有迹可循，但整组响应的分布变了。'],
+    ['解码生成',asset('watercolor-adain'),'AdaIN · 水彩实测','解码器将调整后的特征还原成像素。嘴唇位置依旧可辨，脸颊却多出了参考画的横向纹理。']
+  ];
+  root.innerHTML=`<p>跟着一次水彩实验走完 AdaIN 的五步。图像是实际输入与输出，中间的条形图是一个通道的统计示意。</p>
+    <div class="p-actions p-steps">${tabs(steps.map(([label],i)=>(i+1)+'　'+label))}</div>
+    <div class="p-panel p-two p-step" aria-live="polite"></div>
+    <details><summary>看懂 AdaIN 公式</summary><p class="p-math">AdaIN(c, s) = σ(s) × (c − μ(c)) / σ(c) + μ(s)</p>
+    <p>c 和 s 分别是内容和风格特征。μ 是均值，σ 是方差加上 0.00001 后的平方根。这里取均值差绝对值最大的通道讲解，模型同时处理 512 个通道。单个通道无法代表整幅画的审美。</p></details>`;
+  choices(root.querySelector('.p-steps'),i=>{
+    const [label,src,headline,text]=steps[i];
+    const chart = i>0 && i<4;
+    root.querySelector('.p-step').innerHTML=(chart ?
+      '<div class="p-bars">'+['原图','水彩','融合后'].slice(0,i).map((name,k)=>
+        `<div>${name} · 通道均值 ${k?'0.017':'5.582'}<div><i style="width:${k?'0.305':'100'}%"></i></div></div>`).join('')+'</div>' :
+      picture(src,label))+`<div><small>第 ${i+1} 步 / ${label}</small><h3>${headline}</h3><p>${text}</p></div>`;
+  });
+}
+
+function systemDesign() {
+  const flow = steps=>'<div class="p-flow">'+steps.map(s=>'<span>'+s+'</span>').join('<b>→</b>')+'</div>';
+  return `<p>最初想解决的是一次完整的创作流程。选照片、换参考图、看结果、保存，这些动作都应该在同一个窗口里完成。</p>
+    <div class="p-actions p-screens">${tabs(['上传与选画风','自选参考画','出图与保存'])}</div>
+    <figure class="p-app"></figure>
+    <h3>两条生成路径</h3>
+    <p>本机完整版支持 11 种参考画、2 种固定画风，也可以自选参考图。</p>
+    ${flow(['本机浏览器','Flask 接收图片','按画风调度','PyTorch / OpenCV','原尺寸 PNG'])}
+    <p>个人网站按需下载点彩或马赛克权重。图片只在浏览器内传递，绘制任务放到后台线程。</p>
+    ${flow(['浏览器选图','Canvas 缩放','Web Worker','ONNX / WASM','混合与保存'])}
+    <details><summary>核心代码 01　特征标准化与解码</summary>
+      <pre><code>normalized = (content_features - content_mean) / content_std
+result = self.decoder(normalized * style_std + style_mean)</code></pre>
+      <p>把内容的局部强弱关系带进参考画的统计分布，再交给解码器。</p></details>
+    <details><summary>核心代码 02　模型选择</summary>
+      <pre><code>if fixed_style:
+    result = run_fixed_style(style, photo)
+elif model == "adain":
+    result = get_model().stylize(photo, reference)
+else:
+    name = MODELS[model]
+    try:
+        result = run_diffusion(model, photo, reference)</code></pre>
+      <p>本机路由节选，省略后续异常处理。专用画风只需要原图，其余模型要读取参考画。</p></details>
+    <details><summary>核心代码 03　等比缩放与补边</summary>
+      <pre><code>scale = size / max(width, height)
+width = max(1, round(width * scale))
+height = max(1, round(height * scale))
+left = (size - width) // 2
+top = (size - height) // 2</code></pre>
+      <p>把宽高乘以相同比例，记录左边和顶部补了多少像素，推理后按相同边界裁回。</p></details>`;
+}
+function experiments() {
+  return `<p>把同一个马赛克模型放到四种画布上，最后都导出为 1535 × 821。看发丝附近的拼块，画布变大，能容下的细线也变多。</p>
+    <div class="p-two p-bench">
+      <div><div class="p-actions p-resolutions">${tabs(['224','384','512','768'])}</div><figure class="p-zoom"></figure></div>
+      <div><table><caption>马赛克 · 仅模型推理时间</caption><thead><tr><th>画布边长</th><th>本机</th><th>浏览器</th></tr></thead>
+        <tbody>${[[224,'0.20','0.81'],[384,'0.57','2.21'],[512,'1.05','4.24'],[768,'2.32','未开放']].map(([n,a,b])=>
+        `<tr><th>${n} px</th><td>${a} 秒</td><td>${n===768?b:b+' 秒'}</td></tr>`).join('')}</tbody></table>
+        <p class="p-caption">i7-13650HX。本机 OpenCV 4 线程，预热后取 3 次中位数。Edge 159 的 WASM 单线程各测一次。预览图取自本机，两端输入分别为原始 PNG 与网页 WebP。数值不含下载与导出。</p></div>
+    </div>
+    <h3>把问题留在画面里</h3>
+    <div class="p-two p-lessons">
+      <div><strong>01　细节丢失</strong><p>224 的黑色拼缝横跨大半个鼻尖。提升到 768 后，更多小块能够沿着鼻侧排列。网页默认采用 512 或 384，资源不足时重试 224。</p></div>
+      <div><strong>02　画风接近</strong><p>浪花与山水都有浅底深线。并排看右侧发丝，前者偏蓝、纹理密，后者偏褐、留白多。我还加入了颗粒与拼块两种专用模型。</p>
+      <button data-pair="great-wave,ink-landscape">对照浪花与山水 ↑</button></div>
+      <div><strong>03　方形画布挤压横图</strong><div class="p-ratio"><figure><img loading="lazy" src="${original}" alt="强制拉成正方形"><figcaption>直接拉伸</figcaption></figure><figure><img loading="lazy" src="${original}" alt="等比缩放"><figcaption>保留比例</figcaption></figure></div>
+      <p>输入示意。横图先缩到 512 × 274，上下各延展 119 像素。生成后去掉延展区，再恢复原宽高。</p></div>
+      <div><strong>04　显存与内容保留</strong><p>本机 AdaIN 在显存不足时会降低推理尺寸。扩散模型失败会提示改用 AdaIN。即便推理完成，也可能出现下图这样的内容丢失。</p>
+      ${picture(asset('paper-cut-stylegallery'),'剪纸 · StyleGallery 失效案例')}</div>
+    </div>`;
+}
+function reflection() {
+  return `<p>我从“让一张照片换画风”开始，逐步把关注点移到三个问题上。能否保留构图？不同风格能否一眼分辨？没有我的电脑，别人能否完成一次创作？</p>
+  <div class="p-two p-lessons"><div><h3>从原型到作品</h3>
+    <p>先用 AdaIN 跑通上传和导出，再接入 StyleID、StyleGallery。对照同图结果后，补上点彩和马赛克，最后把这两个模型移到网页里。</p>
+    <p>我负责确定使用场景、挑选画风、提出比例和清晰度要求，并与 Codex 协作完成代码、实验与网站集成。模型架构和预训练权重来自下方开源项目。</p></div>
+    <div><h3>这组实验还不能回答什么？</h3>
+    <p>一张侧脸不足以代表建筑、风景或多人照片。这里分别看轮廓是否保留、笔触是否接近参考画与生成耗时，没有把少量样本换算成准确率。</p>
+    <p>下一步会增加不同场景的测试，尝试只迁移背景、为视频相邻帧保持稳定笔触，并测试更轻的浏览器模型。</p></div></div>`;
+}
+function sources() {
+  const papers=[
+    ['AdaIN','https://arxiv.org/abs/1703.06868','naoto0804/pytorch-AdaIN'],
+    ['StyleID','https://arxiv.org/abs/2312.09008','jiwoogit/StyleID'],
+    ['StyleGallery','https://arxiv.org/abs/2603.10354','iiiiiiiword/StyleGallery'],
+    ['Fast Neural Style','https://arxiv.org/abs/1603.08155','onnx/models/tree/main/validated/vision/style_transfer/fast_neural_style']
+  ];
+  return `<div class="p-two"><div><h3>论文与实现</h3>${papers.map(([name,url,repo])=>`<p>${name}　${link('论文',url)}　${link('GitHub','https://github.com/'+repo)}</p>`).join('')}</div>
+    <div><h3>模型与运行环境</h3>
+    <p>${link('VGG 与解码器','https://github.com/naoto0804/pytorch-AdaIN/releases/tag/v0.0.0')}　${link('SD 1.5','https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5')}　${link('DINOv2','https://huggingface.co/facebook/dinov2-base')}　${link('Hyper-SD','https://huggingface.co/ByteDance/Hyper-SD')}</p>
+    <p>${link('ONNX Runtime Web 1.22','https://onnxruntime.ai/docs/tutorials/web/deploy.html')}　${link('授权与修改说明','./assets/studio/runtime/NOTICE.txt')}</p>
+    <p class="p-caption">网站使用现有 ONNX 权重，调整输入输出尺寸声明并移除冗余的常量输入。浏览器后台执行单线程 WASM 推理。</p></div></div>
+    <details><summary>查看 13 种画风的来源与署名</summary>
+      <p>原图为站主提供的角色截图。参考画缩放后展示，作品由本机应用做风格迁移，供课程实验对照。</p>
+      <div class="p-sources">${styles.map(s=>'<p>'+s.label+'　'+link(s.source,s.url)+'</p>').join('')}</div>
+      <p>《呐喊》NG.M.00939，Børre Høstland / 挪威国家博物馆摄影，${link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/')}。睡莲、素描和砖纹为 CC0，其他馆藏参考画采用公共领域版本。</p>
+    </details>`;
+}
