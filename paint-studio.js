@@ -1,17 +1,29 @@
-export function mountStudio(root, original) {
+export function mountStudio(root, original, presets) {
+  const tiles = presets.map(({id,label,model}) => {
+    const thumb = id + (model === 'StyleID' ? '-adain' : '');
+    return `<button data-style="${id}" data-model="${model === 'Fast Neural Style' ? 'Fast Neural Style' : 'AdaIN'}"
+        aria-pressed="${id==='pointillism'}"><img src="./assets/studio/thumb-${thumb}.webp" alt="">${label}</button>`;
+  });
   root.innerHTML = `
     <div class="p-panel p-studio">
       <div class="p-desk">
-        <label class="p-drop"><input type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择照片">
-          <strong>＋ 选择或拖入照片</strong><small>JPG / PNG / WebP · 最大 32 MB</small>
-        </label>
-        <button data-example>用示例图试试</button>
-        <fieldset><legend>选择画风</legend>
-          <div class="p-actions"><button data-style="pointillism" aria-pressed="true">点彩</button>
-          <button data-style="mosaic" aria-pressed="false">彩色马赛克</button></div>
+        <div class="p-files">
+          <label class="p-drop"><input type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择照片">
+            <strong>＋ 选择或拖入原图</strong><small>JPG / PNG / WebP · 32 MB 内</small>
+          </label>
+          <button data-example>用示例图</button>
+        </div>
+        <fieldset><legend>选择画风 · ${tiles.length} 种</legend>
+          <div class="p-presets">${tiles.join('')}</div>
+          <div class="p-custom">
+            <button data-style="custom" data-model="AdaIN" aria-pressed="false" hidden><canvas></canvas>自选参考图</button>
+            <label class="p-drop"><input type="file" accept="image/jpeg,image/png,image/webp" aria-label="上传参考图">
+              <strong>＋ 上传参考图</strong>
+            </label>
+          </div>
         </fieldset>
-        <button class="p-main" data-run>生成画作</button>
-        <p role="status">照片只在本页处理。首次生成需加载约 18 MB 的运行库和模型。</p>
+        <button class="p-main" data-run disabled>生成画作</button>
+        <p role="status"></p>
       </div>
       <div class="p-easel">
         <div class="p-sheet"><canvas aria-label="所选原图"></canvas><canvas hidden aria-label="生成画作"></canvas><i hidden></i></div>
@@ -26,84 +38,112 @@ export function mountStudio(root, original) {
   const $ = sel => root.querySelector(sel);
   const input = $('input'), run = $('[data-run]'), message = $('[role=status]');
   const frame = $('.p-sheet'), divider = $('i');
-  const [base, result] = root.querySelectorAll('canvas');
+  const [base, result] = frame.querySelectorAll('canvas');
   const [split, strength] = root.querySelectorAll('[type=range]');
   const styles = [...root.querySelectorAll('[data-style]')];
-  let selected = styles[0], painting, sequence = 0, active, originalSize;
+  const custom = $('[data-style=custom]'), referenceCanvas = custom.querySelector('canvas');
+  let selected = $('[aria-pressed=true]'), painting, sequence = 0, active, originalSize;
+  let photoRequest = 0, refRequest = 0, readingRef = false;
+  function describe() {
+    const method = selected.dataset.model;
+    message.textContent = selected.textContent + ' · ' + method + '。首次加载约 ' +
+      (method === 'AdaIN' ? '39' : '18') + ' MB，图片仅在本页处理。';
+  }
   function reset() {
     sequence++;
     active?.cancel();
     painting = null;
     result.hidden = divider.hidden = $('[data-result]').hidden = true;
     run.textContent = '生成画作';
-    run.disabled = !originalSize;
+    run.disabled = !originalSize || readingRef;
     $('[data-dim]').textContent = originalSize || '';
   }
-  async function load(file) {
+  async function load(file, isReference = false) {
     if (file && (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 32*1024*1024)) {
       message.textContent = '请选择 32 MB 以内的 JPG、PNG 或 WebP。';
       return;
     }
-    originalSize = '';
+    const request = isReference ? ++refRequest : ++photoRequest;
+    const stale = () => request !== (isReference ? refRequest : photoRequest);
+    if (isReference) readingRef = true;
+    else originalSize = '';
     reset();
-    const id = sequence;
     const url = file ? URL.createObjectURL(file) : original;
     const img = new Image();
-    message.textContent = '正在读取图片…';
+    message.textContent = isReference ? '正在读取参考图…' : '正在读取原图…';
     try {
       img.src = url;
       await img.decode();
-      if (id !== sequence) return;
+      if (stale()) return;
       const w = img.naturalWidth, h = img.naturalHeight;
       if (!w || !h || w*h > 48000000) throw new Error();
-      const scale = Math.min(1, 4096 / Math.max(w,h), Math.sqrt(12000000/(w*h)));
-      base.width = result.width = Math.max(1, Math.round(w * scale));
-      base.height = result.height = Math.max(1, Math.round(h * scale));
-      frame.style.setProperty('--height-limit',(58 * base.width / base.height) + 'vh');
-      const ctx = base.getContext('2d');
+      const canvas = isReference ? referenceCanvas : base;
+      const scale = Math.min(1, (isReference ? 512 : 4096) / Math.max(w,h), Math.sqrt(12000000/(w*h)));
+      canvas.width = Math.max(1, Math.round(w * scale));
+      canvas.height = Math.max(1, Math.round(h * scale));
+      const ctx = canvas.getContext('2d');
       ctx.fillStyle = '#fff';
-      ctx.fillRect(0,0,base.width,base.height);
-      ctx.drawImage(img, 0, 0, base.width, base.height);
-      originalSize = (file ? '原图 ' : '示例 ') + w + ' × ' + h;
-      $('[data-dim]').textContent = originalSize + (scale < 1 ? ' · 大图将等比缩小导出' : '');
-      run.disabled = false;
-      message.textContent = '照片只在本页处理。首次生成需加载约 18 MB 的运行库和模型。';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      if (isReference) {
+        readingRef = false;
+        custom.hidden = false;
+        $('.p-custom strong').textContent = '更换参考图';
+        select(custom);
+      } else {
+        result.width = base.width;
+        result.height = base.height;
+        frame.style.setProperty('--height-limit',(58 * base.width / base.height) + 'vh');
+        originalSize = (file ? '原图 ' : '示例 ') + w + ' × ' + h;
+        $('[data-dim]').textContent = originalSize + (scale < 1 ? ' · 大图将等比缩小导出' : '');
+      }
+      run.disabled = !originalSize || readingRef;
+      if (originalSize && !readingRef) describe();
     } catch {
-      if (id === sequence) {
-        base.width = base.height = 1;
-        message.textContent = '图片无法读取或超过 4800 万像素，请换一张。';
+      if (!stale()) {
+        if (isReference) {
+          readingRef = false;
+          custom.hidden = true;
+          $('.p-custom strong').textContent = '＋ 上传参考图';
+          if (selected === custom) select($('[data-style=pointillism]'));
+          run.disabled = !originalSize;
+        } else {
+          base.width = base.height = 1;
+        }
+        message.textContent = (isReference ? '参考图' : '原图') + '无法读取或超过 4800 万像素，请换一张。';
       }
     } finally { if (file) URL.revokeObjectURL(url); }
   }
-  input.onchange = () => { if (input.files[0]) load(input.files[0]); input.value = ''; };
-  const drop = $('.p-drop');
-  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
-  drop.ondragleave = () => drop.classList.remove('over');
-  drop.ondrop = e => {
-    e.preventDefault();
-    drop.ondragleave();
-    if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]);
-  };
+  root.querySelectorAll('.p-drop').forEach(drop => {
+    const picker = drop.querySelector('input');
+    const read = file => { if (file) load(file, picker!==input); };
+    picker.onchange = () => { read(picker.files[0]); picker.value = ''; };
+    drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+    drop.ondragleave = () => drop.classList.remove('over');
+    drop.ondrop = e => { e.preventDefault(); drop.ondragleave(); read(e.dataTransfer.files[0]); };
+  });
   $('[data-example]').onclick = () => load();
-  styles.forEach(btn => btn.onclick = () => {
-    if (btn === selected) return;
+  function select(btn) {
+    if (readingRef) { refRequest++; readingRef = false; }
     selected = btn;
     styles.forEach(b => b.setAttribute('aria-pressed', b === selected));
-    if (originalSize) {
-      reset();
-      message.textContent = '已选择' + selected.textContent + '，请点击生成画作。';
-    }
-  });
+    reset();
+    if (originalSize) describe();
+  }
+  styles.forEach(btn => btn.onclick = () => { if (selected!==btn || readingRef) select(btn); });
 
   function infer(size) {
     const temp = document.createElement('canvas');
-    const scale = size / Math.max(base.width, base.height);
+    const fit = size / Math.max(base.width, base.height);
+    const scale = selected.dataset.model === 'AdaIN' ? Math.min(fit,1) : fit;
     const width = temp.width = Math.max(1,Math.round(base.width*scale));
     const height = temp.height = Math.max(1,Math.round(base.height*scale));
     const ctx = temp.getContext('2d');
     ctx.drawImage(base,0,0,width,height);
     const pixels = ctx.getImageData(0,0,width,height).data;
-    const worker = new Worker(new URL('./paint-worker.js?v=1',import.meta.url), {type:'module'});
+    const reference = selected === custom ?
+      referenceCanvas.getContext('2d').getImageData(0,0,referenceCanvas.width,referenceCanvas.height) : null;
+    const worker = new Worker(new URL('./paint-worker.js?v=16',import.meta.url), {type:'module'});
     return new Promise((resolve,reject) => {
       active = { cancel: () => reject(new Error()) };
       worker.timer = setTimeout(active.cancel, 120000);
@@ -112,9 +152,12 @@ export function mountStudio(root, original) {
         if (data.progress) { message.textContent = data.progress; return; }
         if (data.error) { reject(new Error()); return; }
         ctx.putImageData(new ImageData(data.pixels, width, height),0,0);
-        resolve({ temp, ms:data.ms });
+        resolve({ temp, ms:data.ms, w:data.w, h:data.h });
       };
-      worker.postMessage({ width,height,size,pixels,style:selected.dataset.style },[pixels.buffer]);
+      worker.postMessage({
+        width,height,size,pixels,style:selected.dataset.style,
+        reference: reference && {pixels:reference.data,width:reference.width,height:reference.height}
+      },reference ? [pixels.buffer,reference.data.buffer] : [pixels.buffer]);
     }).finally(() => {
       worker.terminate();
       clearTimeout(worker.timer);
@@ -157,7 +200,7 @@ export function mountStudio(root, original) {
     message.textContent = '正在加载运行库和' + selected.textContent + '模型…';
     for (const size of [matchMedia('(max-width: 768px), (pointer: coarse)').matches ? 384 : 512,224]) {
       try {
-        const { temp, ms } = await infer(size);
+        const { temp, ms, w, h } = await infer(size);
         if (id !== sequence) return;
         painting = temp;
         split.value = '35';
@@ -165,8 +208,8 @@ export function mountStudio(root, original) {
         result.hidden = $('[data-result]').hidden = false;
         mix();
         divide();
-        $('[data-dim]').textContent = originalSize + ' · 推理 ' + size + ' × ' + size + ' · 导出 ' + base.width + ' × ' + base.height;
-        message.textContent = selected.textContent + '已生成，模型推理 ' + (ms/1000).toFixed(2) + ' 秒。' +
+        $('[data-dim]').textContent = originalSize + ' · 推理 ' + w + ' × ' + h + ' · 导出 ' + base.width + ' × ' + base.height;
+        message.textContent = selected.textContent + ' · ' + selected.dataset.model + ' 已生成，模型推理 ' + (ms/1000).toFixed(2) + ' 秒。' +
           (size === 224 ? '已使用轻量尺寸。' : '') + '保存时仅导出混合后的完整画作。';
         run.textContent = '重新生成';
         break;

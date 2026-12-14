@@ -1,4 +1,4 @@
-import { mountStudio } from './paint-studio.js?v=1';
+import { mountStudio } from './paint-studio.js?v=16';
 
 const asset = key => './assets/studio/' + key + '.webp';
 const original = './assets/painting-original.webp';
@@ -18,7 +18,10 @@ const styles = [
   ['ink-landscape','山水图',2,'浅褐色纸面上，竖向墨线勾出发丝，脸部留白更多。','王翚《山水图》',met+'36071'],
   ['sketch','素描',3,'脸颊的灰色排线比鼻尖细碎，纸张底色透过亮部。','康斯特布尔《池塘周围有树的风景》','https://www.clevelandart.org/art/1929.551'],
   ['stripes','条纹',4,'彩色斜线顺着发丝弯曲，亮部有些五官被色带遮住。','本项目绘制的多色斜纹'],
-  ['bricks','砖纹',4,'砖红色覆盖暗部，灰缝穿过嘴角，材质感也干扰了面部识别。','Rob Tuytel · Red Bricks 04','https://polyhaven.com/a/red_bricks_04']
+  ['bricks','砖纹',4,'砖红色覆盖暗部，灰缝穿过嘴角，材质感也干扰了面部识别。','Rob Tuytel · Red Bricks 04','https://polyhaven.com/a/red_bricks_04'],
+  ['candy','糖果色',5,'柠黄和玫红落在面部，发丝变成带高光的弯曲条纹。','Candy 专用权重','https://huggingface.co/onnxmodelzoo/candy-9'],
+  ['rain-princess','雨中公主',5,'暖橙色的脸与蓝绿发丝对照，细小笔触像被雨水打散的光。','Rain Princess 专用权重','https://huggingface.co/onnxmodelzoo/rain-princess-9'],
+  ['udnie','抽象油画',5,'冷灰色与米白色块组成五官，暗处夹着几笔鲜绿。','Udnie 专用权重','https://huggingface.co/onnxmodelzoo/udnie-9']
 ].map(([id,label,group,observation,source,url],i) => {
   const model = i < 2 ? 'StyleID' : group === 5 ? 'Fast Neural Style' : 'AdaIN';
   const image = asset(id+'-'+(group === 5 ? '768' : model.toLowerCase()));
@@ -39,7 +42,7 @@ function jump(node) {
   node.scrollIntoView({block:'start',behavior:'instant'});
 }
 const names = ['项目概览','在线绘画','作品画廊','模型实验','迁移原理','系统实现','实验优化','项目总结','参考资料'];
-const titles = ['','用一张照片，做一幅画','一张原图，十三种画风','换个模型，画面会怎样？','颜色和笔触是怎样迁移的？','从本机应用到网页','同样的导出尺寸，为什么清晰度不同？','我在这个项目中做了什么？','参考资料与作品来源'];
+const titles = ['','用一张照片，做一幅画','一张原图，十六种画风','换个模型，画面会怎样？','颜色和笔触是怎样迁移的？','从本机应用到网页','同样的导出尺寸，为什么清晰度不同？','我在这个项目中做了什么？','参考资料与作品来源'];
 function section(i, body) {
   return `<section class="p-part" tabindex="-1" aria-labelledby="p-title-${i}">
     <div class="p-kicker">0${i+1}　/　${names[i]}</div>
@@ -53,7 +56,7 @@ export function paintingChapter(root, galleryFeature) {
         <div class="p-kicker">CH. 06　 /　人工智能课程 · 期末作品</div>
         <h1 class="project-title" tabindex="-1">AI 绘画大师</h1>
         <p class="p-lead">换一种笔触，还能认出同一张脸吗？</p>
-        <p>我用一张角色截图测试了 13 种画风。试着沿着鼻梁和发丝移动分界线，看看哪些轮廓留了下来。你也可以拿自己的照片试一试。</p>
+        <p>我用一张角色截图测试了 16 种画风。试着沿着鼻梁和发丝移动分界线，看看哪些轮廓留了下来。你也可以拿自己的照片试一试。</p>
         <div class="p-actions p-links"><button class="p-main" data-jump="1">立即体验　↓</button><button data-jump="2">浏览画廊</button><button data-jump="3">模型对比</button><button data-jump="4">技术原理</button></div>
         <small>夏杨阳　 /　协作工具 Codex　 /　神经风格迁移</small>
       </div>
@@ -63,8 +66,8 @@ export function paintingChapter(root, galleryFeature) {
       </div><figcaption>同一处轮廓，三段画面　 /　原图与两张本机生成作品</figcaption></figure>
     </section>
     <nav class="p-nav" aria-label="本章导航">${names.map((name,i)=>`<button data-jump="${i}">${name}</button>`).join('')}</nav>
-    ${section(1,'<p>选一张照片，或直接用示例图。两种画风由浏览器现场生成，关掉页面后不会保留照片。</p><div id="p-live"></div>')}
-    ${section(2,`<p>下面的作品由本机完整版预先生成。选一幅看细节，或者把左侧原图换成另一种画风。</p>
+    ${section(1,'<p>选一张原图，点击下方任意画风，或上传另一张图片作为风格参考。16 种画风都能在浏览器里生成，照片不会上传。</p><div id="p-live"></div>')}
+    ${section(2,`<p>本机预生成作品，可任选两幅对照。水彩和剪纸在画廊中使用 StyleID，在线绘画使用 AdaIN，画面会有差异。</p>
       <div class="p-actions p-filters" aria-label="筛选画风" role="group">${tabs(groups)}</div>
       <div class="p-gallery"></div><div class="p-actions p-observations"></div>`)}
     ${section(3,'<div class="p-lab"></div>')}
@@ -109,7 +112,7 @@ export function paintingChapter(root, galleryFeature) {
       e.target.alt = '图片暂时无法加载，请刷新后重试';
     }
   },true);
-  mountStudio($('#p-live'), original);
+  mountStudio($('#p-live'), original, styles);
   gallery($('.p-gallery'),galleryFeature,$('.p-filters'),$('.p-observations'));
   lab($('.p-lab'));
   principle($('.p-theory'));
@@ -322,7 +325,7 @@ function systemDesign() {
     <h3>两条生成路径</h3>
     <p>本机完整版支持 11 种参考画、2 种固定画风，也可以自选参考图。</p>
     ${flow(['本机浏览器','Flask 接收图片','按画风调度','PyTorch / OpenCV','原尺寸 PNG'])}
-    <p>个人网站按需下载点彩或马赛克权重。图片只在浏览器内传递，绘制任务放到后台线程。</p>
+    <p>网页版按需加载模型。5 种固定画风各用一套专用权重，另外 11 种由 AdaIN 读取预先提取的参考画特征。上传自己的参考图时，浏览器会现场计算 512 个通道的均值和标准差。</p>
     ${flow(['浏览器选图','Canvas 缩放','Web Worker','ONNX / WASM','混合与保存'])}
     <details><summary>核心代码 01　特征标准化与解码</summary>
       <pre><code>normalized = (content_features - content_mean) / content_std
@@ -369,7 +372,7 @@ function experiments() {
 function reflection() {
   return `<p>我从“让一张照片换画风”开始，逐步把关注点移到三个问题上。能否保留构图？不同风格能否一眼分辨？没有我的电脑，别人能否完成一次创作？</p>
   <div class="p-two p-lessons"><div><h3>从原型到作品</h3>
-    <p>先用 AdaIN 跑通上传和导出，再接入 StyleID、StyleGallery。对照同图结果后，补上点彩和马赛克，最后把这两个模型移到网页里。</p>
+    <p>先用 AdaIN 跑通上传和导出，再接入 StyleID、StyleGallery。对照同图结果后，补上点彩和马赛克，随后把 AdaIN 和五个固定画风模型移到网页里，让访客直接处理自己的照片。</p>
     <p>我负责确定使用场景、挑选画风、提出比例和清晰度要求，并与 Codex 协作完成代码、实验与网站集成。模型架构和预训练权重来自下方开源项目。</p></div>
     <div><h3>这组实验还不能回答什么？</h3>
     <p>一张侧脸不足以代表建筑、风景或多人照片。这里分别看轮廓是否保留、笔触是否接近参考画与生成耗时，没有把少量样本换算成准确率。</p>
@@ -386,8 +389,8 @@ function sources() {
     <div><h3>模型与运行环境</h3>
     <p>${link('VGG 与解码器','https://github.com/naoto0804/pytorch-AdaIN/releases/tag/v0.0.0')}　${link('SD 1.5','https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5')}　${link('DINOv2','https://huggingface.co/facebook/dinov2-base')}　${link('Hyper-SD','https://huggingface.co/ByteDance/Hyper-SD')}</p>
     <p>${link('ONNX Runtime Web 1.22','https://onnxruntime.ai/docs/tutorials/web/deploy.html')}　${link('授权与修改说明','./assets/studio/runtime/NOTICE.txt')}</p>
-    <p class="p-caption">网站使用现有 ONNX 权重，调整输入输出尺寸声明并移除冗余的常量输入。浏览器后台执行单线程 WASM 推理。</p></div></div>
-    <details><summary>查看 13 种画风的来源与署名</summary>
+    <p class="p-caption">AdaIN 的编码器和解码器从本机 PyTorch 权重转换而来。五个固定画风沿用 ONNX 权重，调整尺寸声明并移除冗余的常量输入。浏览器后台执行单线程 WASM 推理。</p></div></div>
+    <details><summary>查看 16 种画风的来源与署名</summary>
       <p>原图为站主提供的角色截图。参考画缩放后展示，作品由本机应用做风格迁移，供课程实验对照。</p>
       <div class="p-sources">${styles.map(s=>'<p>'+s.label+'　'+link(s.source,s.url)+'</p>').join('')}</div>
       <p>《呐喊》NG.M.00939，Børre Høstland / 挪威国家博物馆摄影，${link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/')}。睡莲、素描和砖纹为 CC0，其他馆藏参考画采用公共领域版本。</p>

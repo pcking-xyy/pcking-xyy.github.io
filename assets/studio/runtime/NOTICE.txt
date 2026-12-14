@@ -8,3 +8,17 @@ Original SHA256 pointilism-9: 5ee2b8d4d6bc60a777f54e0fe96a1b717360a004b79d56c673
 
 ONNX Runtime Web 1.22.0 (MIT, LICENSE-ORT.txt and ThirdPartyNotices.txt)
 https://github.com/microsoft/onnxruntime/tree/v1.22.0
+
+Additional Fast Neural Style models (same adaptations, Apache-2.0):
+https://huggingface.co/onnxmodelzoo/candy-9
+SHA256 9d11a3529d1e547da6ae07201d93484dbab2ec0a3614535752c8f40f0fe2968a
+https://huggingface.co/onnxmodelzoo/rain-princess-9
+SHA256 4162912e6f75fedef6f810ae989b9e10d3d5d43308dab34b027c850cf255e152
+https://huggingface.co/onnxmodelzoo/udnie-9
+SHA256 8656b6ce7dec8f22ee13c2d557d6b67bd6f550dde88d0f2e7c9972aeb765cc0d
+
+AdaIN implementation adapted from Naoto Inoue (MIT, LICENSE-AdaIN.txt)
+https://github.com/naoto0804/pytorch-AdaIN/releases/tag/v0.0.0
+Encoder through relu4_1 and decoder converted to dynamic spatial ONNX (opset 17).
+adain-styles.json contains per-channel means and standard deviations for
+the 11 reference images, computed with the same encoder (long side <=512).
