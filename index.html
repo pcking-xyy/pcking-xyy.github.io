@@ -11,21 +11,26 @@
   <meta property="og:description" content="夏杨阳的项目书架：烟火识别、乐泊停车客服、狼人杀智能主持、石拱桥可视化、XOR 反向传播复现与 AI 绘画大师。">
   <link rel="canonical" href="https://pcking-xyy.github.io/">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261118-type">
-  <link rel="stylesheet" href="./chapter-visuals.css?v=20261202-compare">
-  <script type="module" src="./app.js?v=20261202-compare"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261214-edition">
+  <link rel="stylesheet" href="./chapter-visuals.css?v=20261214-edition">
+  <link rel="stylesheet" href="./edition.css?v=20261214-edition">
+  <script type="module" src="./app.js?v=20261214-edition"></script>
   <title>夏杨阳 · 项目书架</title>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">跳至正文</a>
   <header class="site-header shell">
-    <a class="brand" href="#top" aria-label="夏杨阳，返回顶部"><span class="brand-symbol" aria-hidden="true">xy.</span><span data-name>夏杨阳</span></a>
+    <a class="brand" href="#top" aria-label="夏杨阳，返回顶部"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span data-name>夏杨阳</span></a>
     <nav aria-label="主导航"><a href="#projects">项目书架</a><a href="#contact">联系我 <span aria-hidden="true">↗</span></a></nav>
   </header>
   <main id="main">
     <section class="bookshelf shell" id="projects" aria-labelledby="shelf-heading">
-      <p class="shelf-eyebrow">01 / PROJECT ARCHIVE</p>
-      <h1 id="shelf-heading" tabindex="-1">项目书架</h1>
+      <div class="topline"><div class="topname">
+      <h1 id="shelf-heading" tabindex="-1">项目书架</h1><span id="amount"></span>
+</div><div class="views" role="group" aria-label="查看方式">
+<button aria-pressed="true" id="shelf-view"><svg viewBox="0 0 20 20"><path d="M3 3v14M8 3v14m4-13 5 13"/></svg>书架</button>
+<button aria-pressed="false" id="index-view"><svg viewBox="0 0 20 20"><path d="M2 5h2m3 0h11M2 10h2m3 0h11M2 15h2m3 0h11"/></svg>目录</button>
+</div></div><div id="catalogue" hidden></div>
       <div class="shelf-layout" id="shelf-layout" hidden>
         <div class="shelf-browser">
           <div class="shelf-scroll"><div class="shelf-books" id="shelf-books" role="group" aria-label="选择项目"></div></div>
@@ -40,8 +45,8 @@
           <p class="shelf-caption" id="preview-caption"></p>
           <h2 id="preview-title"></h2>
           <p class="shelf-agent" id="preview-agent"></p>
-          <p class="shelf-result" id="preview-result"></p>
-          <a class="shelf-read" id="preview-read">阅读项目 <span aria-hidden="true">↗</span></a>
+          <p class="shelf-result" id="preview-result"></p><div class="materials"></div>
+          <a class="shelf-read" id="preview-read">阅读项目 <span aria-hidden="true">→</span></a>
           <p class="shelf-announcement" id="shelf-status" role="status"></p>
         </div>
       </div>
@@ -54,11 +59,11 @@
       </nav>
     </section>
     <section class="contact shell" id="contact" aria-labelledby="contact-heading"><div class="contact-panel">
-      <div><p class="eyebrow">02 / 保持联系</p><h2 id="contact-heading"></h2><p id="contact-text" class="contact-description"></p></div>
+      <div><p class="eyebrow">联系我</p><h2 id="contact-heading"></h2><p id="contact-text" class="contact-description"></p></div>
       <div class="contact-right"><a id="email-link" class="email-link"></a><div class="contact-actions"><a id="send-email" class="button button-dark">发送邮件 <span aria-hidden="true">↗</span></a><button id="copy-email" class="button button-outline" type="button">复制邮箱</button></div><p id="copy-status" role="status" aria-live="polite"></p></div>
     </div></section>
   </main>
-  <footer class="site-footer shell"><p>© <span id="year"></span> <span data-name>夏杨阳</span></p><p>持续实践，持续更新。</p><a href="#top">回到顶部 ↑</a></footer>
+  <footer class="site-footer shell"><p>© <span id="year"></span> <span data-name>夏杨阳</span></p><a href="#top">回到顶部 ↑</a></footer>
   <noscript><p class="noscript-note">请启用 JavaScript 查看项目详情。作品包括 AI 烟火识别系统（Codex）、乐泊停车客服（Codex）、狼人杀智能主持系统（Claude）、中国石拱桥数据可视化平台（Claude）、XOR 多层网络反向传播复现（DeepSeek）与 AI 绘画大师（Codex）。联系邮箱：2341501016@stu.suda.edu.cn。</p></noscript>
 </body>
 </html>
