@@ -8,14 +8,19 @@ export function mountStudio(root, original, presets) {
   root.innerHTML = `
     <div class="p-panel p-studio">
       <div class="p-desk">
+        <strong class="p-label">照片</strong>
         <div class="p-files">
           <label class="p-drop"><input type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择照片">
             <strong>＋ 选择或拖入原图</strong><small>JPG / PNG / WebP · 32 MB 内</small>
           </label>
           <button data-example>用示例图</button>
         </div>
-        <fieldset><legend>选择画风 · ${tiles.length} 种</legend>
-          <div class="p-presets">${tiles.join('')}</div>
+        <fieldset><legend>画风</legend>
+          <button class="p-selected" aria-haspopup="dialog"></button>
+          <dialog class="p-popup p-style-grid" aria-label="选择画风">
+            <header><h2>选择画风</h2><button data-dismiss>关闭 ×</button></header>
+            <div class="p-presets">${tiles.join('')}</div>
+          </dialog>
           <div class="p-custom">
             <button data-style="custom" data-model="AdaIN" aria-pressed="false" hidden><canvas></canvas>自选参考图</button>
             <label class="p-drop"><input type="file" accept="image/jpeg,image/png,image/webp" aria-label="上传参考图">
@@ -63,7 +68,12 @@ export function mountStudio(root, original, presets) {
   const supportsBlend = () => selected.dataset.model==='AdaIN';
   const recipe = () => selected.textContent + (isDual() ? ' + '+other.selectedOptions[0].textContent+' '+ratio.value+'%' : '')
     + (supportsBlend() ? ' · 特征 '+alpha.value+'%' : '');
+  const picker=$('.p-style-grid');
+  const pick=$('.p-selected');
+  pick.onclick=()=>picker.showModal();
   function updateBlend() {
+    const thumb=selected.querySelector('img');
+    pick.innerHTML=(thumb?thumb.outerHTML:'')+'<strong>'+selected.textContent+'</strong><span>换画风　⌄</span>';
     if (!supportsBlend()) dual.setAttribute('aria-pressed','false');
     $('[data-parameters]').hidden = !supportsBlend();
     $('[data-pairing]').hidden = !isDual();
@@ -89,8 +99,8 @@ export function mountStudio(root, original, presets) {
   let photoRequest = 0, refRequest = 0, readingRef = false;
   function describe() {
     const method = selected.dataset.model;
-    message.textContent = recipe() + ' · ' + method + '。首次加载约 ' +
-      (method === 'AdaIN' ? '39' : '18') + ' MB，图片仅在本页处理。';
+    message.textContent = method + ' · 首次加载约 ' +
+      (method === 'AdaIN' ? '39' : '18') + ' MB';
   }
   function reset() {
     sequence++;
@@ -175,7 +185,10 @@ export function mountStudio(root, original, presets) {
     reset();
     if (originalSize) describe();
   }
-  styles.forEach(btn => btn.onclick = () => { if (selected!==btn || readingRef) select(btn); });
+  styles.forEach(btn => btn.onclick = () => {
+    if (selected!==btn || readingRef) select(btn);
+    if(picker.open)picker.close();
+  });
 
   function infer(size) {
     const temp = document.createElement('canvas');

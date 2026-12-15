@@ -607,7 +607,7 @@ function setupBookshelf(projects, chapters) {
       const chapter = chapters[index];
       if (chapter.classList.contains('paint') && !chapter.dataset.mounted) {
         chapter.dataset.mounted = 'loading';
-        import('./painting.js?v=19').then(({ paintingChapter }) => {
+        import('./painting.js?v=20').then(({ paintingChapter }) => {
           paintingChapter(chapter, feature => renderFeature({feature}, index));
           chapter.dataset.mounted = 'ready';
           if (!chapter.hidden) chapter.querySelector('.project-title').focus({preventScroll:true});

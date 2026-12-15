@@ -1,7 +1,7 @@
 import { cover, challenge } from './paint-explore.js?v=2';
 import { scenes, dataset, evidence, featureViewer } from './paint-research.js?v=2';
-import { guide, route } from './paint-guide.js?v=1';
-import { mountStudio } from './paint-studio.js?v=17';
+import { guide, route } from './paint-guide.js?v=2';
+import { mountStudio } from './paint-studio.js?v=20';
 
 const asset = key => './assets/studio/' + key + '.webp';
 const original = './assets/painting-original.webp';
@@ -45,8 +45,8 @@ function jump(node) {
   node.focus({preventScroll:true});
   node.scrollIntoView({block:'start',behavior:'instant'});
 }
-const names = ['封面','动手画','看画','选模型','拆解笔触','幕后','画坏了','后记','出处'];
-const titles = ['','把你的照片放进画里','同一张脸，十六种画法','这三幅画，你会留下哪一幅？','一张脸怎么变成水彩画？','这间画室，最早只在我的电脑里','那些画坏了的照片','画到最后，我想留下什么？','沿着作品找出处'];
+const names = ['回到封面','在线画室','画风画廊','模型对比','风格迁移','画室幕后','失败案例','创作后记','作品出处'];
+const titles = ['','画一张自己的作品','同一张脸，十六种画法','这三幅画，你会留下哪一幅？','一张脸怎么变成水彩画？','从本机到浏览器','有些画，哪里不对？','画到最后，我想留下什么？','画风从哪里来？'];
 function picker(label,items) {
   return `<div class="p-switch" role="group" aria-label="${label}">${tabs(items)}</div>`;
 }
@@ -55,7 +55,6 @@ function switchViews(menu,panes) {
 }
 function section(i, body) {
   return `<section class="p-part" tabindex="-1" aria-labelledby="p-title-${i}">
-    <div class="p-kicker">0${route.indexOf(i)}　/　${names[i]}</div>
     <h2 id="p-title-${i}">${titles[i]}</h2>${body}</section>`;
 }
 export function paintingChapter(root, galleryFeature) {
@@ -74,12 +73,24 @@ export function paintingChapter(root, galleryFeature) {
       <figure class="p-cover"></figure>
     </section>
     <div class="p-trail"><button data-jump="2"><b>16</b> 种画风</button><button data-jump="3"><b>60</b> 组实测</button><button data-jump="4"><b>05</b> 步读懂迁移</button><button data-play>看局部，猜画风　→</button></div>
-    <div class="p-route"><button data-before aria-label="上一幕">←</button><nav class="p-nav" aria-label="本章导航">${route.map(i=>`<button data-jump="${i}">${names[i]}</button>`).join('')}</nav><button data-after>下一幕 →</button></div>
-    ${section(1,'<p>先试一张示例图，或用自己的照片。想保留眼睛里的高光？出图后用画笔擦回来。照片只在浏览器内处理。</p><div id="p-live"></div>')}
+    <div class="p-route">
+      <button data-index-open aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h14M2 9h14M2 14h14"/></svg>目录</button>
+      <span class="p-location"></span>
+      <div class="p-route-keys"><button data-before aria-label="上一幕">←</button><button data-after>下一幕 →</button></div>
+      <dialog class="p-index p-popup" aria-label="导览目录">
+        <header><h2>AI 绘画大师</h2><button data-dismiss>关闭 ×</button></header>
+        <nav class="p-nav" aria-label="本章导航">${route.map((i,k)=>`<button data-jump="${i}"><small>${k?'0'+k:'↩'}</small>${names[i]}</button>`).join('')}</nav>
+      </dialog>
+    </div>
+    ${section(1,'<p>用示例图试画，或选自己的照片。图片只在浏览器内处理。</p><div id="p-live"></div>')}
     ${section(2,`${picker('看画方式',['两幅对照','看局部猜画风'])}
-      <div class="p-pair"><p>先看嘴角，再看发丝。选两幅画，试试拖动分界线。</p>
-      <div class="p-actions p-filters" aria-label="筛选画风" role="group">${tabs(groups)}</div>
-      <div class="p-gallery"></div><div class="p-actions p-observations"></div></div>
+      <div class="p-pair"><div class="p-gallery"></div>
+        <dialog class="p-style-book p-popup" aria-label="选择画风">
+          <header><h2>选择画风</h2><button data-dismiss>关闭 ×</button></header>
+          <div class="p-actions p-filters" aria-label="筛选画风" role="group">${tabs(groups)}</div>
+          <div class="p-tiles"></div><div class="p-actions p-observations"></div>
+        </dialog>
+      </div>
       <div class="p-quiz" tabindex="-1" role="region" aria-label="看局部猜画风"></div>`)}
     ${section(3,`${picker('模型实验',['看三幅画','查 60 组数据'])}
       <div class="p-lab"><p role="status">正在读取实验记录…</p></div><div hidden class="study-evidence"></div>`)}
@@ -89,8 +100,8 @@ export function paintingChapter(root, galleryFeature) {
     ${section(6,experiments())}
     ${section(7,reflection())}
     ${section(8,sources())}
-    <div class="p-continue"><button data-prev></button><small class="p-count"></small><button data-next-part></button></div>
-    <dialog aria-label="查看大图"><button autofocus>关闭 ×</button><img alt=""><p></p></dialog>
+    <div class="p-continue"><button data-next-part></button></div>
+    <dialog class="p-lightbox" aria-label="查看大图"><button autofocus>关闭 ×</button><img alt=""><p></p></dialog>
     <dialog class="p-notes" aria-labelledby="p-notes-title"><div><button autofocus>关闭 ×</button><h2 id="p-notes-title"></h2><article></article></div></dialog>`;
   const parts = root.querySelectorAll('.p-part');
   const open=guide(root,parts,names);
@@ -100,16 +111,20 @@ export function paintingChapter(root, galleryFeature) {
   $('.p-trail [data-jump="2"]').addEventListener('click',()=>galleryMenu.firstElementChild.click());
   $('.p-trail [data-jump="3"]').addEventListener('click',()=>parts[3].querySelector('.p-switch').lastElementChild.click());
   $('.p-trail [data-jump="4"]').addEventListener('click',()=>parts[4].querySelector('.p-switch button').click());
-  const dialog = $('dialog');
+  const dialog = $('.p-lightbox');
+  root.addEventListener('click',e=>{
+    const popup=e.target.closest('.p-popup');
+    if(popup && (e.target===popup || e.target.closest('[data-dismiss]')))popup.close();
+  });
   root.addEventListener('click', e=>{
     const button = e.target.closest('.p-photo');
     if (!button) return;
     const image = button.querySelector('img');
-    $('dialog img').src = image.src;
-    $('dialog img').alt = $('dialog p').textContent = image.alt;
+    dialog.querySelector('img').src = image.src;
+    dialog.querySelector('img').alt = dialog.querySelector('p').textContent = image.alt;
     dialog.showModal();
   });
-  $('dialog button').onclick = () => dialog.close();
+  dialog.querySelector('button').onclick = () => dialog.close();
   dialog.onclick = e=>{if(e.target===dialog)dialog.close();};
   root.addEventListener('error',e=>{
     if (e.target.matches('img') && !e.target.closest('.comparison-image')) {
@@ -126,14 +141,14 @@ export function paintingChapter(root, galleryFeature) {
   back.onclick=()=>{galleryMenu.lastElementChild.click();jump($('.p-quiz'));};
   challenge($('.p-quiz'),styles,id=>{
     galleryMenu.firstElementChild.click();
-    $('.p-pager').firstElementChild.after(back);
+    $('.p-pair').append(back);
     $('.p-filters button').click();
-    $('.p-gallery [data-id="'+id+'"]').click();
+    $('.p-style-book [data-id="'+id+'"]').click();
     const left=$('.comparison-source select');
     left.selectedIndex=0;
     left.dispatchEvent(new Event('change'));
     $('.comparison-tools [aria-label="放大区域"]').firstElementChild.click();
-    jump($('.comparison-tools'));
+    jump(parts[2]);
   });
   featureViewer($('.study-view'),picture);
   switchViews(parts[4].querySelector('.p-switch'),[$('.p-theory'),...root.querySelectorAll('.study-view > section')]);
@@ -154,8 +169,10 @@ export function paintingChapter(root, galleryFeature) {
     };
     $('[data-portrait]').onclick=()=>{
       menu.firstElementChild.click();
-      $('.p-scenes button:nth-child(2)').click();
-      $('.p-ref-tabs button:nth-child(2)').click();
+      for(const el of [$('.p-scenes'),$('.p-ref-tabs')]){
+        el.selectedIndex=1;
+        el.dispatchEvent(new Event('change'));
+      }
       $('.p-modes button').click();
       jump(parts[3]);
     };
@@ -181,14 +198,14 @@ export function paintingChapter(root, galleryFeature) {
     open(2);
     galleryMenu.firstElementChild.click();
     const [a,b]=btn.dataset.pair.split(',');
-    $('.p-gallery button[data-id="'+b+'"]').click();
+    $('.p-style-book button[data-id="'+b+'"]').click();
     const left=$('.comparison-source select');
     left.value=a;
     left.dispatchEvent(new Event('change'));
     const mode=$('.comparison-tools [aria-label="对比方式"]');
     mode.firstElementChild.click();
     $('.comparison-tools [aria-label="放大区域"]').lastElementChild.click();
-    jump($('.comparison-tools'));
+    jump(parts[2]);
   });
 }
 
@@ -197,31 +214,41 @@ function gallery(root,create,filters,observations) {
   root.append(block);
   const controls = block.querySelector('.feature-controls');
   const buttons = [...controls.children];
+  const book=filters.closest('dialog');
+  book.querySelector('.p-tiles').append(controls);
   const tools=block.querySelector('.comparison-tools');
   tools.tabIndex=-1;
   tools.setAttribute('role','group');
   tools.setAttribute('aria-label','画作对照与局部放大');
+  const stage=tools.parentElement;
   const info=document.createElement('div');
   info.className='p-info';
-  tools.parentElement.append(info);
   const pager=document.createElement('div');
-  pager.className='p-actions p-pager';
-  pager.innerHTML='<button>← 上一幅</button><button>下一幅 →</button>';
-  controls.after(pager);
+  pager.className='p-pager';
+  pager.innerHTML='<button aria-label="上一幅">‹</button><button aria-haspopup="dialog" data-choose></button><button aria-label="下一幅">›</button>';
+  const choose=pager.querySelector('[data-choose]');
+  choose.onclick=()=>book.showModal();
+  const row=document.createElement('div');
+  row.className='p-artbar';
+  row.append(tools.querySelector('.comparison-source'),pager);
+  const visual=block.querySelector('.painting-comparison');
+  visual.after(row);
+  row.insertBefore(tools,pager);
+  stage.append(info);
+  stage.querySelector('.feature-note').classList.add('p-accessible');
   let current=0;
   function show(i) {
     current=i;
     const s=styles[i];
-    const option=buttons[i];
-    if(option.offsetLeft<controls.scrollLeft || option.offsetLeft+option.offsetWidth>controls.scrollLeft+controls.clientWidth)
-      controls.scrollLeft=option.offsetLeft-(controls.clientWidth-option.offsetWidth)/2;
+    choose.innerHTML=`<span>${s.label}</span> 换画风　⌄`;
     info.innerHTML=(s.group===5 ? '' : picture(asset('ref-'+s.id),'参考画 · '+s.source))+
       `<div><strong>${s.label}　/　${s.model}</strong>
-      <p>${s.group===5?'单图输入，画风由专用模型决定。':'参考画　'}${link(s.source,s.url)}</p>${s.model==="StyleID"?"<small>这里是本机 StyleID 作品。在线绘画用 AdaIN，笔触会不同。</small>":""}</div>`+
+      <p class="p-look">${s.observation}</p><p>${s.group===5?'单图输入，画风由专用模型决定。':'参考画　'}${link(s.source,s.url)}</p>${s.model==="StyleID"?"<small>这里是本机 StyleID 作品。在线绘画用 AdaIN，笔触会不同。</small>":""}</div>`+
       picture(s.image,'放大作品 · '+s.label);
   }
   function move(step) {
     let i=current;
+    if(buttons[i].hidden && !book.open)filters.firstElementChild.click();
     do {i=(i+step+buttons.length)%buttons.length;} while(buttons[i].hidden);
     buttons[i].click();
     return buttons[i];
@@ -234,24 +261,26 @@ function gallery(root,create,filters,observations) {
     btn.insertAdjacentHTML('afterbegin',`<img loading="lazy" src="${asset('thumb-'+s.id)}" alt="">`);
     btn.addEventListener('click',e=>{
       show(i);
-      if(e.isTrusted && tools.getBoundingClientRect().bottom>innerHeight*.65)
-        pager.scrollIntoView({block:'start',behavior:'instant'});
+      if(e.isTrusted && book.open)book.close();
     });
     btn.addEventListener('keydown',e=>{
       if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
       e.stopImmediatePropagation();
       e.preventDefault();
-      move(e.key==='ArrowRight'?1:-1).focus();
+      const shown=buttons.filter(b=>!b.hidden);
+      const index=shown.indexOf(btn);
+      shown[(index+(e.key==='ArrowRight'?1:-1)+shown.length)%shown.length].focus();
     },true);
     if(i<4) {
       const shortcut=document.createElement('button');
       shortcut.textContent=s.label+' · '+(i<2?'看脸部':'看发丝');
       shortcut.setAttribute('aria-label','查看'+s.label+'细节');
       shortcut.onclick=()=>{
+        book.close();
         filters.firstElementChild.click();
         show(i);
         inspect({style:s.id,region:i<2?'face':'hair'});
-        tools.scrollIntoView({block:'start',behavior:'instant'});
+        visual.scrollIntoView({block:'center',behavior:'instant'});
         tools.focus({preventScroll:true});
       };
       observations.append(shortcut);
@@ -259,7 +288,7 @@ function gallery(root,create,filters,observations) {
   });
   choices(filters,group=>{
     buttons.forEach((btn,i)=>btn.hidden=group!==0 && styles[i].group!==group);
-    buttons.find(btn=>!btn.hidden).click();
+    if(!book.open)buttons.find(btn=>!btn.hidden).click();
   });
 }
 
@@ -272,11 +301,15 @@ function lab(root,rows) {
   const refs=['watercolor','paper-cut','starry-night','sketch'].map(id=>styles.find(s=>s.id===id));
   const folder='./assets/studio/lab/';
   root.innerHTML=`<p class="p-clue"></p>
-    <div class="study-selector"><strong>原图</strong><div class="p-actions p-scenes">${tabs(scenes.map(s=>s[1]))}</div></div>
-    <div class="study-selector"><strong>画风</strong><div class="p-actions p-ref-tabs">${tabs(refs.map(s=>s.label))}</div></div>
     <div class="p-panel">
-      <div class="p-inputs"></div>
-      <div class="p-actions p-modes">${tabs(['三图并排','拖动对比','盲选挑战'])}</div>
+      <div class="p-labbar">
+        <div class="p-inputs">
+          <label><span>原图</span><select class="p-scenes">${scenes.map(([,label])=>`<option>${label}</option>`).join('')}</select></label>
+          <span>＋</span>
+          <label><span>画风</span><select class="p-ref-tabs">${refs.map(s=>`<option>${s.label}</option>`).join('')}</select></label>
+        </div>
+        <div class="p-actions p-modes">${tabs(['并排','拖动','盲选'])}</div>
+      </div>
       <div class="p-outputs"></div>
     </div>
     <button class="p-discover" data-discover>哪种模型平均最能保留原图结构？看实测 →</button>
@@ -286,19 +319,24 @@ function lab(root,rows) {
       <p>这里对照各自在应用中的默认配置。不同输入分辨率与预处理也会影响结果，不能据此给算法做普遍排名。</p>
     </details>`;
   const out=root.querySelector('.p-outputs');
+  const scenePicker=root.querySelector('.p-scenes'), refPicker=root.querySelector('.p-ref-tabs');
   let ref=1,mode=0,scene=1;
+  scenePicker.selectedIndex=refPicker.selectedIndex=1;
+  scenePicker.onchange=()=>{scene=scenePicker.selectedIndex;draw();};
+  refPicker.onchange=()=>{ref=refPicker.selectedIndex;draw();};
   function draw() {
     const s=refs[ref], [id,label,tip]=scenes[scene];
     const clue=root.querySelector('.p-clue');
     clue.textContent=mode===2?'先选你最喜欢的那一幅，再揭晓模型。':
       id==='portrait' && s.id==='paper-cut'?'同一张宇航员肖像，换成剪纸。哪幅留住了头盔，却几乎抹去了五官？':label+'遇上'+s.label+'。'+tip;
-    root.querySelector('.p-inputs').innerHTML=picture(folder+id+'.webp',label+'原图')+'<span>'+label+'</span> ＋ '+
-      picture(asset('ref-'+s.id),s.source)+'<span>'+s.label+'</span><small>本机实测 · 点击图片放大</small>';
+    root.querySelectorAll('.p-inputs .p-photo').forEach(btn=>btn.remove());
+    scenePicker.parentElement.insertAdjacentHTML('beforebegin',picture(folder+id+'.webp',label+'原图'));
+    refPicker.parentElement.insertAdjacentHTML('beforebegin',picture(asset('ref-'+s.id),s.source));
     const src=i=>folder+id+'-'+s.id+'-'+models[i][1]+'.webp';
     const caption=i=>{
       const r=rows.find(r=>r.scene===id && r.style===s.id && r.model===models[i][1]);
       return `<strong>${models[i][0]} · ${r.elapsed.toFixed(2)} 秒</strong>
-        <details><summary>查看这张的记录</summary><small>峰值 ${r.peak} MiB　/　${i===0?'长边最多 1024':'512 × 512'}</small>
+        <details><summary>实测详情</summary><small>峰值 ${r.peak} MiB　/　${i===0?'长边最多 1024':'512 × 512'}</small>
         <p>LPIPS ${r.lpips.toFixed(3)}　 SSIM ${r.ssim.toFixed(3)}<br>风格距离 ${r.gram.toFixed(3)}</p></details>`;
     };
     if(mode===1) {
@@ -332,7 +370,7 @@ function lab(root,rows) {
       const k=Math.floor(Math.random()*(j+1));
       [order[j],order[k]]=[order[k],order[j]];
     }
-    out.innerHTML=(blind?'<p role="status">你更喜欢哪一种？点击图片放大，选一幅揭晓模型。</p>':'')+
+    out.innerHTML=(blind?'<p role="status">点图放大，选一幅揭晓模型。</p>':'')+
       '<div class="p-three">'+order.map((i,j)=>`<figure>${picture(src(i),blind?'作品 '+'ABC'[j]:models[i][0]+' · '+s.label)}
         <figcaption>${blind?'<button>我选 '+'ABC'[j]+'</button>':caption(i)}</figcaption></figure>`).join('')+'</div>';
     if(blind) {
@@ -352,8 +390,6 @@ function lab(root,rows) {
     }
   }
   choices(root.querySelector('.p-modes'),i=>{mode=i;draw();});
-  choices(root.querySelector('.p-ref-tabs'),i=>{ref=i;draw();},1);
-  choices(root.querySelector('.p-scenes'),i=>{scene=i;draw();},1);
 
 }
 
