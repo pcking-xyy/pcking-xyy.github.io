@@ -72,7 +72,7 @@ export function paintingChapter(root, galleryFeature) {
       </div>
       <figure class="p-cover"></figure>
     </section>
-    <div class="p-trail"><button data-jump="2"><b>16</b> 种画风</button><button data-jump="3"><b>60</b> 组实测</button><button data-jump="4"><b>05</b> 步读懂迁移</button><button data-play>看局部，猜画风　→</button></div>
+    <div class="p-trail"><button data-night aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="23" height="23" stroke="currentColor" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 16.1A9 9 0 0 1 8 3.2 9 9 0 1 0 19 16.1ZM16 1v10M11 6h10M21 11v4m-2-2h4"/></svg>画廊夜游</button><button data-jump="3"><b>60</b> 组实测</button><button data-jump="4"><b>05</b> 步读懂迁移</button><button data-play>看局部，猜画风　→</button></div>
     <div class="p-route">
       <button data-index-open aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h14M2 9h14M2 14h14"/></svg>目录</button>
       <span class="p-location"></span>
@@ -108,7 +108,33 @@ export function paintingChapter(root, galleryFeature) {
   const galleryMenu=parts[2].querySelector('.p-switch');
   switchViews(galleryMenu,[$('.p-pair'),$('.p-quiz')]);
   $('.p-start').addEventListener('click',()=>galleryMenu.firstElementChild.click());
-  $('.p-trail [data-jump="2"]').addEventListener('click',()=>galleryMenu.firstElementChild.click());
+  const night=$('[data-night]');
+  night.onclick=async()=>{
+    night.disabled=true;
+    const dialog=document.createElement('dialog');
+    dialog.setAttribute('aria-label','画廊夜游');
+    dialog.className='p-night';
+    const host=document.createElement('div');
+    dialog.append(host);
+    try {
+      const {nightGallery}=await import('./paint-night.js?v=1');
+      if(root.hidden || $('.p-intro').hidden)return;
+      root.append(dialog);
+      dialog.showModal();
+      const dispose=nightGallery(host,styles,original,()=>dialog.close());
+      dialog.onclose=()=>{
+        dispose();
+        dialog.remove();
+        if(!root.hidden)night.focus({preventScroll:true});
+      };
+    } catch(error) {
+      dialog.remove();
+      console.error(error);
+      const label=night.lastChild;
+      label.textContent='加载失败，点击重试';
+      setTimeout(()=>label.textContent='画廊夜游',3000);
+    } finally {night.disabled=false;}
+  };
   $('.p-trail [data-jump="3"]').addEventListener('click',()=>parts[3].querySelector('.p-switch').lastElementChild.click());
   $('.p-trail [data-jump="4"]').addEventListener('click',()=>parts[4].querySelector('.p-switch button').click());
   const dialog = $('.p-lightbox');
