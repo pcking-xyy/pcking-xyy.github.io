@@ -49,16 +49,23 @@ function statistics(features) {
   }
   return stats;
 }
-async function adain(input,style,reference) {
+async function adain(input,{style, reference, second, weight, alpha}) {
   const [encoder,decoder,presets] = await Promise.all([
     session('adain-encoder'), session('adain-decoder'),
-    reference ? null : fetch(runtime+'adain-styles.json').then(r=>r.json())
+    reference && !second ? null : fetch(runtime+'adain-styles.json').then(r=>r.json())
   ]);
   const start=performance.now();
   const encode=async tensor=>(await encoder.run({input:tensor})).result;
   progress(reference ? '正在提取参考图的颜色和纹理…' : '正在读取参考画特征…');
   const target=reference ? statistics(await encode(prepare(reference).tensor)) : presets[style];
   if (!target || target.length!==1024) throw new Error('Invalid style');
+  // AdaIN is affine per channel. Interpolating the two targets' means
+  // and standard deviations is equivalent to mixing both transformed tensors.
+  if (second) {
+    const other=presets[second];
+    if (!other || other.length!==1024) throw new Error('Invalid second style');
+    for(let i=0;i<target.length;i++) target[i]=target[i]*(1-weight)+other[i]*weight;
+  }
   progress('正在提取原图特征…');
   const content=await encode(input);
   const source=statistics(content);
@@ -66,7 +73,7 @@ async function adain(input,style,reference) {
   for (let c=0;c<channels;c++) {
     const ratio=target[c+channels]/source[c+channels];
     for (let i=c*h*w; i<(c+1)*h*w; i++)
-      content.data[i]=(content.data[i]-source[c])*ratio+target[c];
+      content.data[i]=content.data[i]*(1-alpha)+alpha*((content.data[i]-source[c])*ratio+target[c]);
   }
   progress('正在解码画作…');
   const result=(await decoder.run({input:content})).result;
@@ -74,7 +81,7 @@ async function adain(input,style,reference) {
 }
 self.onmessage = async ({data}) => {
   try {
-    const {pixels,width,height,size,style,reference}=data;
+    const {pixels,width,height,size,style}=data;
     const model=fixed.get(style);
     const {tensor,w,h,top,left,scale}=prepare(data,model ? size : 0);
     let output;
@@ -85,7 +92,7 @@ self.onmessage = async ({data}) => {
       const result=(await net.run({[net.inputNames[0]]:tensor}))[net.outputNames[0]];
       output={result,ms:performance.now()-start};
     } else {
-      output=await adain(tensor,style,reference);
+      output=await adain(tensor,data);
     }
     const result=output.result.data, plane=w*h;
     if (result.length!==plane*3 || !result.every(Number.isFinite)) throw new Error('Invalid result');

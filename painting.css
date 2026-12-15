@@ -180,3 +180,62 @@
  .paint .p-nav{scroll-snap-type:x proximity}
  .paint .p-nav button{scroll-snap-align:start}
 }
+
+/* Studio controls and the course experiment */
+.p-blend{display:grid;gap:8px}
+.p-blend [data-parameters]{background:#edf1ec;padding:12px 14px;border-radius:8px}
+.p-blend label{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px;gap:4px}
+.p-blend output{color:var(--accent);font-weight:600}
+.paint .p-blend input[type=range]{flex-basis:100%;margin:0;height:32px}
+.p-blend select{max-width:65%}
+.p-blend [data-pairing]{padding-bottom:4px;border-bottom:1px solid #d5dad6;margin-bottom:8px}
+.p-sheet.painting-active{cursor:crosshair;touch-action:none;user-select:none;outline:2px solid var(--hi)}
+.paint .p-retouch details{margin:4px 0}
+.p-retouch summary{min-height:44px}
+.p-retouch .p-actions{margin-top:5px}
+.paint .p-retouch small{margin-block:10px}
+.paint .p-retouch button{min-height:38px;font-size:13px;padding:7px 10px}
+.paint .p-three .p-photo img,.paint .p-outputs .p-sheet img{object-fit:contain;background:#e8ebe6}
+.paint .p-outputs .p-sheet img{aspect-ratio:auto}
+.paint .p-outputs .p-sheet{max-width:min(100%,750px);width:fit-content}
+.paint .p-outputs .p-sheet img{height:auto;max-height:58vh;max-width:100%;width:auto;justify-self:center}
+.paint .p-outputs p{font-variant-numeric:tabular-nums}
+.paint .p-inputs small{margin-left:auto}
+.study-selector,.study-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.study-selector .p-actions{margin:6px 0}
+.study-selector strong,.study-tools label{font-size:14px}
+.study-tools{margin-bottom:20px;gap:12px 22px}
+.study-tools a{font-size:14px;margin-left:auto}
+.study-evidence,.study-view{margin-top:38px}
+.study-evidence h3,.study-view h3{margin-top:32px;font-size:clamp(20px,2.4vw,25px)}
+.study-bars>div{display:grid;grid-template-columns:110px 1fr 66px;align-items:center;gap:12px;margin:12px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.study-bars span{display:block;background:#f0ede7;border-radius:5px;overflow:hidden}
+.study-bars i{display:block;background:#267362;height:18px;border-radius:4px}
+.study-bars>div:nth-of-type(2) i{background:#bd7348}
+.study-bars>div:nth-of-type(3) i{background:#536d97}
+.study-bars b{text-align:right}
+.study-features canvas{width:100%;height:auto;border-radius:8px;display:block}
+.study-features img,.study-compare img{aspect-ratio:64/35;object-fit:contain}
+.paint .p-defense{background:var(--wash);border-left:4px solid var(--accent);padding:22px;border-radius:0 12px 12px 0;margin:20px 0 30px}
+.p-defense .p-actions{margin-bottom:0}
+.paint dialog.p-slides{margin:0;padding:0;max-height:100dvh;height:100dvh;width:100vw;max-width:none;overflow-y:auto;border-radius:0;overscroll-behavior:contain}
+body:has(.p-slides[open]){overflow:hidden}
+.paint #talk button{margin:0}
+.paint #talk .talk-images img{max-width:100%}
+.paint #talk .talk-images{min-width:0}
+.paint #talk header{color:var(--accent)}
+.paint [data-resume]{margin-top:15px}
+@media(min-width:761px){
+ .p-studio .p-easel{position:sticky;top:66px;align-self:start;margin-block:auto}
+}
+@media(max-width:760px){
+ .study-bars>div{grid-template-columns:88px 1fr 50px;gap:6px;font-size:12px}
+ .study-selector{gap:4px;margin-block:10px}
+ .study-tools a,.paint .p-inputs small{margin:0}
+ .paint .p-inputs small{grid-column:1/-1}
+ .study-tools select{max-width:100%}
+ .paint .p-inputs span{font-size:13px}
+ .paint .p-retouch button{padding-inline:7px}
+ .p-retouch .p-actions{gap:5px}
+ .paint .p-defense{padding:16px}
+}

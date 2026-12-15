@@ -1,4 +1,6 @@
-import { mountStudio } from './paint-studio.js?v=16';
+import { scenes, dataset, evidence, featureViewer } from './paint-research.js?v=1';
+import { defense } from './paint-defense.js?v=1';
+import { mountStudio } from './paint-studio.js?v=17';
 
 const asset = key => './assets/studio/' + key + '.webp';
 const original = './assets/painting-original.webp';
@@ -56,8 +58,8 @@ export function paintingChapter(root, galleryFeature) {
         <div class="p-kicker">CH. 06　 /　人工智能课程 · 期末作品</div>
         <h1 class="project-title" tabindex="-1">AI 绘画大师</h1>
         <p class="p-lead">换一种笔触，还能认出同一张脸吗？</p>
-        <p>我用一张角色截图测试了 16 种画风。试着沿着鼻梁和发丝移动分界线，看看哪些轮廓留了下来。你也可以拿自己的照片试一试。</p>
-        <div class="p-actions p-links"><button class="p-main" data-jump="1">立即体验　↓</button><button data-jump="2">浏览画廊</button><button data-jump="3">模型对比</button><button data-jump="4">技术原理</button></div>
+        <p>试着把星月夜和水墨放进同一张画里，再用笔刷保留原图细节。我还用五类照片做了 60 次风格迁移，看看改变笔触会丢失什么。</p>
+        <div class="p-actions p-links"><button class="p-main" data-jump="1">立即体验　↓</button><button data-jump="2">浏览画廊</button><button data-jump="3">模型对比</button><button data-jump="4">技术原理</button><button data-present disabled>答辩演示 ↗</button></div>
         <small>夏杨阳　 /　协作工具 Codex　 /　神经风格迁移</small>
       </div>
       <figure><div class="p-cover">
@@ -66,12 +68,12 @@ export function paintingChapter(root, galleryFeature) {
       </div><figcaption>同一处轮廓，三段画面　 /　原图与两张本机生成作品</figcaption></figure>
     </section>
     <nav class="p-nav" aria-label="本章导航">${names.map((name,i)=>`<button data-jump="${i}">${name}</button>`).join('')}</nav>
-    ${section(1,'<p>选一张原图，点击下方任意画风，或上传另一张图片作为风格参考。16 种画风都能在浏览器里生成，照片不会上传。</p><div id="p-live"></div>')}
+    ${section(1,'<p>选一张照片，试试 16 种画风或上传参考画。开启双画风融合可以混合两种笔触，生成后还能用画笔擦回原图。照片留在浏览器内。</p><div id="p-live"></div><button data-resume hidden>返回答辩 · 第 8 页 →</button>')}
     ${section(2,`<p>本机预生成作品，可任选两幅对照。水彩和剪纸在画廊中使用 StyleID，在线绘画使用 AdaIN，画面会有差异。</p>
       <div class="p-actions p-filters" aria-label="筛选画风" role="group">${tabs(groups)}</div>
       <div class="p-gallery"></div><div class="p-actions p-observations"></div>`)}
-    ${section(3,'<div class="p-lab"></div>')}
-    ${section(4,'<div class="p-theory"></div>')}
+    ${section(3,'<div class="p-lab"><p role="status">正在读取实验记录…</p></div><div class="study-evidence"></div>')}
+    ${section(4,'<div class="p-theory"></div><div class="study-view"></div>')}
     ${section(5,systemDesign())}
     ${section(6,experiments())}
     ${section(7,reflection())}
@@ -114,7 +116,21 @@ export function paintingChapter(root, galleryFeature) {
   },true);
   mountStudio($('#p-live'), original, styles);
   gallery($('.p-gallery'),galleryFeature,$('.p-filters'),$('.p-observations'));
-  lab($('.p-lab'));
+  featureViewer($('.study-view'),picture);
+  dataset().then(rows=>{
+    lab($('.p-lab'),rows);
+    evidence($('.study-evidence'),rows,models);
+    const table='<table><thead><tr><th>每组 20 张</th><th>LPIPS ↓</th><th>SSIM ↑</th><th>风格距离 ↓</th></tr></thead><tbody>'+
+      models.map(([name,id])=>{
+        const set=rows.filter(r=>r.model===id);
+        return '<tr><th>'+name+'</th>'+['lpips','ssim','gram'].map(k=>'<td>'+(set.reduce((a,r)=>a+r[k],0)/set.length).toFixed(3)+'</td>').join('')+'</tr>';
+      }).join('')+'</tbody></table>';
+    defense(root,table);
+    root.querySelectorAll('[data-present],[data-backup]').forEach(b=>b.disabled=false);
+  }).catch(error=>{
+    console.error(error);
+    $('.p-lab').innerHTML='<p>读取实测记录失败，请刷新页面。在线绘画仍可使用。</p>';
+  });
   principle($('.p-theory'));
   choices($('.p-screens'),i=>{
     const captions=['上传人像，选中水彩与 StyleID','改用自选参考画，切换到 AdaIN','选择专用马赛克模型后，生成并保存 PNG'];
@@ -212,29 +228,35 @@ const models = [
   ['StyleID','styleid','512 × 512','在扩散去噪时注入参考画的注意力特征。'],
   ['StyleGallery','stylegallery','512 × 512','先匹配图像区域，再对局部风格进行优化。']
 ];
-const samples = [
-  [[0.692,'下唇的红色还在，脸颊却混进了花园里的横向纹理。'],[25.539,'鼻侧和下颌出现一层层短笔触，冷暖色块边界清楚。'],[87.646,'蓝绿头发与面部明暗分离，鼻梁附近的过渡较柔和。']],
-  [[0.490,'蓝灰色覆盖整张图，鼻子保留了原有的明暗。'],[25.627,'浅色侧脸与蓝灰头发的分界很清楚，发丝简化成线。'],[69.089,'失效案例。脸部缩成一块近乎空白的纸片，嘴唇和下颌丢失。']]
-];
-function lab(root) {
-  root.innerHTML=`<p>同一张 1535 × 821 的人像，换两幅参考画，各用三个模型跑一次。先看鼻梁能否认出，再看笔触从哪里来。</p>
-    <div class="p-actions p-ref-tabs">${tabs(['水彩','剪纸'])}</div>
+function lab(root,rows) {
+  const refs=['watercolor','paper-cut','starry-night','sketch'].map(id=>styles.find(s=>s.id===id));
+  const folder='./assets/studio/lab/';
+  root.innerHTML=`<p>5 张原图 × 4 幅参考画 × 3 个模型，共 60 张结果。试着先盲选，再对照分数和局部细节。</p>
+    <div class="study-selector"><strong>原图</strong><div class="p-actions p-scenes">${tabs(scenes.map(s=>s[1]))}</div></div>
+    <div class="study-selector"><strong>画风</strong><div class="p-actions p-ref-tabs">${tabs(refs.map(s=>s.label))}</div></div>
     <div class="p-panel">
       <div class="p-inputs"></div>
       <div class="p-actions p-modes">${tabs(['三图并排','拖动对比','盲选挑战'])}</div>
       <div class="p-outputs"></div>
     </div>
-    <p class="p-caption">本机预生成 · RTX 4060 Laptop GPU（8 GB）。时间为本机应用单次完整请求，含读图、模型加载、推理与 PNG 编码。每次重新加载权重，进程启动和缓存状态不同，结果仅作本次体验参考。</p>
+    <p class="p-caption">本机预生成 · RTX 4060 Laptop GPU（8 GB）。单次批处理计时，缓存和加载策略不同。耗时口径与评价方法见下方实验报告。</p>
     <details><summary>查看三种方法的实验设置</summary>
       <p>AdaIN 用 VGG 编码，原图长边 1024，参考画长边 512。StyleID 使用 SD 1.5、20 步 DDIM。StyleGallery 使用 Hyper 版、DINOv2 区域匹配，优化 28 步，每步迭代 3 次，本机关闭了深度和 SAM 预处理。后两者对原图等比补边，对参考画居中裁方。</p>
       <p>这里对照各自在应用中的默认配置。不同输入分辨率与预处理也会影响结果，不能据此给算法做普遍排名。</p>
     </details>`;
   const out=root.querySelector('.p-outputs');
-  let ref=0,mode=0;
+  let ref=0,mode=0,scene=0;
   function draw() {
-    const s=styles[ref];
-    const src=i=>asset(s.id+'-'+models[i][1]);
-    const caption=i=>`<strong>${models[i][0]} · ${samples[ref][i][0].toFixed(2)} 秒</strong><small>${models[i][2]} px</small><p>${samples[ref][i][1]}</p>`;
+    const s=refs[ref], [id,label,tip]=scenes[scene];
+    root.querySelector('.p-inputs').innerHTML=picture(folder+id+'.webp',label+'原图')+'<span>'+label+'</span> ＋ '+
+      picture(asset('ref-'+s.id),s.source)+'<span>'+s.label+'</span><small>'+tip+'</small>';
+    const src=i=>folder+id+'-'+s.id+'-'+models[i][1]+'.webp';
+    const caption=i=>{
+      const r=rows.find(r=>r.scene===id && r.style===s.id && r.model===models[i][1]);
+      return `<strong>${models[i][0]} · ${r.elapsed.toFixed(2)} 秒</strong>
+        <small>峰值 ${r.peak} MiB　/　${i===0?'长边最多 1024':'512 × 512'}</small>
+        <p>LPIPS ${r.lpips.toFixed(3)}　 SSIM ${r.ssim.toFixed(3)}<br>风格距离 ${r.gram.toFixed(3)}</p>`;
+    };
     if(mode===1) {
       const select = label=>`<label>${label} <select>${models.map(([name])=>'<option>'+name+'</option>').join('')}</select></label>`;
       out.innerHTML=`<div class="p-actions">${select('左图')}${select('右图')}</div>
@@ -286,12 +308,8 @@ function lab(root) {
     }
   }
   choices(root.querySelector('.p-modes'),i=>{mode=i;draw();});
-  choices(root.querySelector('.p-ref-tabs'),i=>{
-    ref=i;
-    root.querySelector('.p-inputs').innerHTML=picture(original,'角色原图')+'<span>原图</span> ＋ '+
-      picture(asset('ref-'+styles[i].id),styles[i].source)+'<span>'+styles[i].source+'</span>';
-    draw();
-  });
+  choices(root.querySelector('.p-ref-tabs'),i=>{ref=i;draw();});
+  choices(root.querySelector('.p-scenes'),i=>{scene=i;draw();});
 }
 
 function principle(root) {
@@ -370,13 +388,17 @@ function experiments() {
     </div>`;
 }
 function reflection() {
-  return `<p>我从“让一张照片换画风”开始，逐步把关注点移到三个问题上。能否保留构图？不同风格能否一眼分辨？没有我的电脑，别人能否完成一次创作？</p>
+  return `<div class="p-defense">
+    <strong>课程答辩　/　10 页</strong>
+    <p>用方向键翻页，可展开讲解提示。第 7 页能跳转到在线绘画。离线版内含讲解与示例，现场生成需要打开网站。</p>
+    <div class="p-actions"><button class="p-main" data-present disabled>全屏演示</button><button data-backup disabled>下载离线演示</button></div>
+  </div><p>我从“让一张照片换画风”开始，逐步把关注点移到三个问题上。能否保留构图？不同风格能否一眼分辨？没有我的电脑，别人能否完成一次创作？</p>
   <div class="p-two p-lessons"><div><h3>从原型到作品</h3>
     <p>先用 AdaIN 跑通上传和导出，再接入 StyleID、StyleGallery。对照同图结果后，补上点彩和马赛克，随后把 AdaIN 和五个固定画风模型移到网页里，让访客直接处理自己的照片。</p>
-    <p>我负责确定使用场景、挑选画风、提出比例和清晰度要求，并与 Codex 协作完成代码、实验与网站集成。模型架构和预训练权重来自下方开源项目。</p></div>
+    <p>我提出了保留原图比例、区分相似画风、接受自选参考画的需求，并与 Codex 协作完成浏览器部署、双画风插值、局部画笔和多场景实验。模型与预训练权重来自下方开源项目。</p></div>
     <div><h3>这组实验还不能回答什么？</h3>
-    <p>一张侧脸不足以代表建筑、风景或多人照片。这里分别看轮廓是否保留、笔触是否接近参考画与生成耗时，没有把少量样本换算成准确率。</p>
-    <p>下一步会增加不同场景的测试，尝试只迁移背景、为视频相邻帧保持稳定笔触，并测试更轻的浏览器模型。</p></div></div>`;
+    <p>5 类场景各只有 1 张图，数据无法说明模型在陌生场景中是否稳定。剪纸人像的失效提醒我，平均分之外还要检查眼睛、嘴唇等局部结构。</p>
+    <p>下一步希望在手动画笔之外增加人物分割，扩充盲评样本，并研究怎样让视频相邻帧保持稳定笔触。</p></div></div>`;
 }
 function sources() {
   const papers=[
@@ -390,6 +412,11 @@ function sources() {
     <p>${link('VGG 与解码器','https://github.com/naoto0804/pytorch-AdaIN/releases/tag/v0.0.0')}　${link('SD 1.5','https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5')}　${link('DINOv2','https://huggingface.co/facebook/dinov2-base')}　${link('Hyper-SD','https://huggingface.co/ByteDance/Hyper-SD')}</p>
     <p>${link('ONNX Runtime Web 1.22','https://onnxruntime.ai/docs/tutorials/web/deploy.html')}　${link('授权与修改说明','./assets/studio/runtime/NOTICE.txt')}</p>
     <p class="p-caption">AdaIN 的编码器和解码器从本机 PyTorch 权重转换而来。五个固定画风沿用 ONNX 权重，调整尺寸声明并移除冗余的常量输入。浏览器后台执行单线程 WASM 推理。</p></div></div>
+    <details><summary>实验样本、评价工具与使用说明</summary>
+      <p>角色原图由站主提供。肖像来自 NASA 的 ${link('Eileen Collins','https://flic.kr/p/r9qvLn')}，咖啡照由 Rachel Michetti 拍摄于 Pikolo Espresso Bar，CC0。两张均来自 scikit-image 样本集。</p>
+      <p>建筑 ${link('china.jpg','https://www.flickr.com/photos/danielbuechele/6061409035/')} 与花卉 ${link('flower.jpg','https://www.flickr.com/photos/vultilion/6056698931/')} 来自 scikit-learn 样本集，依其说明署名 danielbuechele，花卉原链接为 vultilion，采用 ${link('CC BY 2.0','https://creativecommons.org/licenses/by/2.0/')}。实验图经缩放及神经风格迁移。</p>
+      <p>${link('LPIPS','https://github.com/richzhang/PerceptualSimilarity')}　${link('SSIM','https://scikit-image.org/docs/stable/api/skimage.metrics.html#skimage.metrics.structural_similarity')}　${link('Gram 矩阵与风格表征','https://arxiv.org/abs/1508.06576')}</p>
+    </details>
     <details><summary>查看 16 种画风的来源与署名</summary>
       <p>原图为站主提供的角色截图。参考画缩放后展示，作品由本机应用做风格迁移，供课程实验对照。</p>
       <div class="p-sources">${styles.map(s=>'<p>'+s.label+'　'+link(s.source,s.url)+'</p>').join('')}</div>

@@ -1,3 +1,4 @@
+import { brushEditor } from './paint-brush.js?v=1';
 export function mountStudio(root, original, presets) {
   const tiles = presets.map(({id,label,model}) => {
     const thumb = id + (model === 'StyleID' ? '-adain' : '');
@@ -22,6 +23,17 @@ export function mountStudio(root, original, presets) {
             </label>
           </div>
         </fieldset>
+        <div class="p-blend">
+          <button data-dual aria-pressed="false">＋ 双画风融合</button>
+          <div data-parameters hidden>
+            <div data-pairing hidden>
+              <label>第二种画风<select aria-label="第二种画风"></select></label>
+              <label><output data-weights></output><input type="range" aria-label="第二种画风占比" value="50" min="0" max="100" step="5"></label>
+            </div>
+            <label>特征强度 <output data-alpha></output><input aria-label="特征强度" type="range" min="0" max="100" value="100" step="5"></label>
+            <small>调整后重新生成。0% 只重建内容，100% 完整迁移。双画风仅限 AdaIN。</small>
+          </div>
+        </div>
         <button class="p-main" data-run disabled>生成画作</button>
         <p role="status"></p>
       </div>
@@ -31,6 +43,7 @@ export function mountStudio(root, original, presets) {
         <div data-result hidden>
           <label>原图与画作分界 <input aria-label="原图与画作分界" type="range" min="0" max="100" value="35"><output></output></label>
           <label>效果强度（后期混合）<input aria-label="效果强度" type="range" min="0" max="100" value="100"><output></output></label>
+          <div class="p-retouch"></div>
           <div class="p-actions"><button data-whole>查看完整画作</button><button class="p-main" data-save>保存画作 PNG ↓</button></div>
         </div>
       </div>
@@ -39,20 +52,51 @@ export function mountStudio(root, original, presets) {
   const input = $('input'), run = $('[data-run]'), message = $('[role=status]');
   const frame = $('.p-sheet'), divider = $('i');
   const [base, result] = frame.querySelectorAll('canvas');
-  const [split, strength] = root.querySelectorAll('[type=range]');
+  const [split, strength] = root.querySelectorAll('[data-result] input');
   const styles = [...root.querySelectorAll('[data-style]')];
   const custom = $('[data-style=custom]'), referenceCanvas = custom.querySelector('canvas');
   let selected = $('[aria-pressed=true]'), painting, sequence = 0, active, originalSize;
+  const dual = $('[data-dual]'), other = $('[data-pairing] select');
+  const ratio = $('[data-pairing] input'), alpha = $('[aria-label=特征强度]');
+  const brush = brushEditor($('.p-retouch'),frame,mix,()=>{split.value='0';divide();});
+  const isDual = () => dual.getAttribute('aria-pressed') === 'true';
+  const supportsBlend = () => selected.dataset.model==='AdaIN';
+  const recipe = () => selected.textContent + (isDual() ? ' + '+other.selectedOptions[0].textContent+' '+ratio.value+'%' : '')
+    + (supportsBlend() ? ' · 特征 '+alpha.value+'%' : '');
+  function updateBlend() {
+    if (!supportsBlend()) dual.setAttribute('aria-pressed','false');
+    $('[data-parameters]').hidden = !supportsBlend();
+    $('[data-pairing]').hidden = !isDual();
+    dual.textContent = isDual() ? '✓ 双画风融合 · 关闭' : '＋ 双画风融合';
+    const old = other.value;
+    other.replaceChildren(...styles.filter(b=>b.dataset.model==='AdaIN' && b!==selected && b!==custom)
+      .map(b=>new Option(b.textContent,b.dataset.style)));
+    const choices = [...other.options].map(opt=>opt.value);
+    other.value = choices.includes(old) ? old : choices.includes('ink-landscape') ? 'ink-landscape' : 'starry-night';
+    $('[data-weights]').textContent = selected.textContent+' '+(100-ratio.value)+'%　/　'+other.selectedOptions[0].textContent+' '+ratio.value+'%';
+    $('[data-alpha]').textContent = alpha.value+'%';
+  }
+  dual.onclick = () => {
+    dual.setAttribute('aria-pressed',String(!isDual()));
+    select(supportsBlend() ? selected : $('[data-style=starry-night]'));
+  };
+  for (const control of [ratio,alpha,other]) control.oninput=()=>{
+    updateBlend();
+    reset();
+    if(originalSize) describe();
+  };
+  updateBlend();
   let photoRequest = 0, refRequest = 0, readingRef = false;
   function describe() {
     const method = selected.dataset.model;
-    message.textContent = selected.textContent + ' · ' + method + '。首次加载约 ' +
+    message.textContent = recipe() + ' · ' + method + '。首次加载约 ' +
       (method === 'AdaIN' ? '39' : '18') + ' MB，图片仅在本页处理。';
   }
   function reset() {
     sequence++;
     active?.cancel();
     painting = null;
+    brush.clear();
     result.hidden = divider.hidden = $('[data-result]').hidden = true;
     run.textContent = '生成画作';
     run.disabled = !originalSize || readingRef;
@@ -126,6 +170,7 @@ export function mountStudio(root, original, presets) {
   function select(btn) {
     if (readingRef) { refRequest++; readingRef = false; }
     selected = btn;
+    updateBlend();
     styles.forEach(b => b.setAttribute('aria-pressed', b === selected));
     reset();
     if (originalSize) describe();
@@ -143,7 +188,7 @@ export function mountStudio(root, original, presets) {
     const pixels = ctx.getImageData(0,0,width,height).data;
     const reference = selected === custom ?
       referenceCanvas.getContext('2d').getImageData(0,0,referenceCanvas.width,referenceCanvas.height) : null;
-    const worker = new Worker(new URL('./paint-worker.js?v=16',import.meta.url), {type:'module'});
+    const worker = new Worker(new URL('./paint-worker.js?v=17',import.meta.url), {type:'module'});
     return new Promise((resolve,reject) => {
       active = { cancel: () => reject(new Error()) };
       worker.timer = setTimeout(active.cancel, 120000);
@@ -156,6 +201,7 @@ export function mountStudio(root, original, presets) {
       };
       worker.postMessage({
         width,height,size,pixels,style:selected.dataset.style,
+        alpha:Number(alpha.value)/100,second:isDual()?other.value:null,weight:Number(ratio.value)/100,
         reference: reference && {pixels:reference.data,width:reference.width,height:reference.height}
       },reference ? [pixels.buffer,reference.data.buffer] : [pixels.buffer]);
     }).finally(() => {
@@ -176,14 +222,14 @@ export function mountStudio(root, original, presets) {
     ctx.globalAlpha = 1;
     ctx.drawImage(base,0,0);
     ctx.globalAlpha = Number(strength.value)/100;
-    ctx.drawImage(painting,0,0,result.width,result.height);
+    ctx.drawImage(brush.apply(painting),0,0,result.width,result.height);
     strength.nextElementSibling.value = strength.value + '%';
   }
   split.oninput = divide;
   strength.oninput = mix;
   $('[data-whole]').onclick = () => { split.value = '0'; divide(); };
   $('[data-save]').onclick = () => {
-    const name = '绘画大师-' + selected.textContent + '.png';
+    const name = '绘画大师-' + recipe() + '.png';
     result.toBlob(blob => {
       if (!blob) { message.textContent = '保存失败，请使用较小的图片。'; return; }
       const link = document.createElement('a');
@@ -209,7 +255,7 @@ export function mountStudio(root, original, presets) {
         mix();
         divide();
         $('[data-dim]').textContent = originalSize + ' · 推理 ' + w + ' × ' + h + ' · 导出 ' + base.width + ' × ' + base.height;
-        message.textContent = selected.textContent + ' · ' + selected.dataset.model + ' 已生成，模型推理 ' + (ms/1000).toFixed(2) + ' 秒。' +
+        message.textContent = recipe() + ' · ' + selected.dataset.model + ' 已生成，模型推理 ' + (ms/1000).toFixed(2) + ' 秒。' +
           (size === 224 ? '已使用轻量尺寸。' : '') + '保存时仅导出混合后的完整画作。';
         run.textContent = '重新生成';
         break;
