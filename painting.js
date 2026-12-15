@@ -1,3 +1,4 @@
+import { cover, challenge } from './paint-explore.js?v=1';
 import { scenes, dataset, evidence, featureViewer } from './paint-research.js?v=1';
 import { defense } from './paint-defense.js?v=1';
 import { mountStudio } from './paint-studio.js?v=17';
@@ -54,24 +55,24 @@ export function paintingChapter(root, galleryFeature) {
   const $ = sel => root.querySelector(sel);
   root.innerHTML = `
     <section class="p-intro p-part" tabindex="-1">
-      <div>
+      <div class="p-copy">
         <div class="p-kicker">CH. 06　 /　人工智能课程 · 期末作品</div>
         <h1 class="project-title" tabindex="-1">AI 绘画大师</h1>
+        <svg class="p-stroke" viewBox="0 0 290 18" aria-hidden="true"><path d="M1 13Q89 -2 261 5L241 6L290 9Q115 7 15 17L29 14Z"/><path d="M78 15Q178 6 278 12" fill="none" stroke="currentColor"/></svg>
         <p class="p-lead">换一种笔触，还能认出同一张脸吗？</p>
-        <p>试着把星月夜和水墨放进同一张画里，再用笔刷保留原图细节。我还用五类照片做了 60 次风格迁移，看看改变笔触会丢失什么。</p>
-        <div class="p-actions p-links"><button class="p-main" data-jump="1">立即体验　↓</button><button data-jump="2">浏览画廊</button><button data-jump="3">模型对比</button><button data-jump="4">技术原理</button><button data-present disabled>答辩演示 ↗</button></div>
-        <small>夏杨阳　 /　协作工具 Codex　 /　神经风格迁移</small>
+        <div class="p-swatches" role="group" aria-label="切换封面画风"></div>
+        <div class="p-actions p-links"><button class="p-main" data-jump="1">立即体验　↓</button><button data-present disabled>答辩演示　▷</button></div>
+        <small>夏杨阳　 /　神经风格迁移　 /　协作工具 Codex</small>
       </div>
-      <figure><div class="p-cover">
-        <img src="${original}" alt="深蓝紫色长发角色原图"><img src="${styles[0].image}" alt="水彩"><img src="${styles[3].image}" alt="彩色马赛克">
-        <span>原图</span><span>水彩</span><span>彩色马赛克</span>
-      </div><figcaption>同一处轮廓，三段画面　 /　原图与两张本机生成作品</figcaption></figure>
+      <figure class="p-cover"></figure>
     </section>
+    <div class="p-trail"><button data-jump="2"><b>16</b> 种画风</button><button data-jump="3"><b>60</b> 组实测</button><button data-jump="4"><b>05</b> 步读懂迁移</button><button data-play>看局部，猜画风　↘</button></div>
     <nav class="p-nav" aria-label="本章导航">${names.map((name,i)=>`<button data-jump="${i}">${name}</button>`).join('')}</nav>
     ${section(1,'<p>选一张照片，试试 16 种画风或上传参考画。开启双画风融合可以混合两种笔触，生成后还能用画笔擦回原图。照片留在浏览器内。</p><div id="p-live"></div><button data-resume hidden>返回答辩 · 第 8 页 →</button>')}
     ${section(2,`<p>本机预生成作品，可任选两幅对照。水彩和剪纸在画廊中使用 StyleID，在线绘画使用 AdaIN，画面会有差异。</p>
       <div class="p-actions p-filters" aria-label="筛选画风" role="group">${tabs(groups)}</div>
-      <div class="p-gallery"></div><div class="p-actions p-observations"></div>`)}
+      <div class="p-gallery"></div><div class="p-actions p-observations"></div>
+      <div class="p-quiz" tabindex="-1" role="region" aria-label="看局部猜画风"></div>`)}
     ${section(3,'<div class="p-lab"><p role="status">正在读取实验记录…</p></div><div class="study-evidence"></div>')}
     ${section(4,'<div class="p-theory"></div><div class="study-view"></div>')}
     ${section(5,systemDesign())}
@@ -87,6 +88,8 @@ export function paintingChapter(root, galleryFeature) {
     if (root.hidden) return;
     let index = 0;
     parts.forEach((part,i)=>{ if(part.getBoundingClientRect().top<=Math.min(240,innerHeight/3))index=i; });
+    const bounds = root.getBoundingClientRect();
+    nav.style.setProperty('--read',Math.min(100,Math.max(0,-bounds.top/Math.max(1,bounds.height-innerHeight)*100))+'%');
     if (index===current) return;
     current=index;
     nav.querySelector('[aria-current]')?.removeAttribute('aria-current');
@@ -97,6 +100,7 @@ export function paintingChapter(root, galleryFeature) {
       nav.scrollLeft=first.offsetLeft;
   }
   window.addEventListener('scroll',trackSection,{passive:true});
+  window.addEventListener('resize',trackSection);
   trackSection();
   const dialog = $('dialog');
   root.addEventListener('click', e=>{
@@ -116,6 +120,23 @@ export function paintingChapter(root, galleryFeature) {
   },true);
   mountStudio($('#p-live'), original, styles);
   gallery($('.p-gallery'),galleryFeature,$('.p-filters'),$('.p-observations'));
+  cover($('.p-intro'),styles,original);
+  $('[data-play]').onclick=()=>jump($('.p-quiz'));
+  $('.p-info').tabIndex=-1;
+  const back=document.createElement('button');
+  back.dataset.returnQuiz='';
+  back.textContent='返回挑战 ↓';
+  back.onclick=()=>jump($('.p-quiz'));
+  challenge($('.p-quiz'),styles,id=>{
+    $('.p-pager').firstElementChild.after(back);
+    $('.p-filters button').click();
+    $('.p-gallery [data-id="'+id+'"]').click();
+    const left=$('.comparison-source select');
+    left.selectedIndex=0;
+    left.dispatchEvent(new Event('change'));
+    $('.comparison-tools [aria-label="放大区域"]').firstElementChild.click();
+    jump($('.p-info'));
+  });
   featureViewer($('.study-view'),picture);
   dataset().then(rows=>{
     lab($('.p-lab'),rows);
@@ -138,9 +159,11 @@ export function paintingChapter(root, galleryFeature) {
   });
   choices($('.p-resolutions'),i=>{
     const size = [224,384,512,768][i];
+    root.querySelectorAll('.p-bench tbody tr').forEach((row,j)=>row.classList.toggle('is-size',i===j));
     $('.p-zoom').innerHTML=picture(asset('mosaic-'+size),size+' 像素画布的马赛克')+
       '<figcaption>同一区域放大 · '+size+' × '+size+' 推理　 /　点击看整图</figcaption>';
   });
+  root.querySelectorAll('.p-bench tbody button').forEach((btn,i)=>btn.onclick=()=>$('.p-resolutions').children[i].click());
   root.querySelectorAll('[data-pair]').forEach(btn=>btn.onclick=()=>{
     $('.p-filters button').click();
     const [a,b]=btn.dataset.pair.split(',');
@@ -373,7 +396,7 @@ function experiments() {
       <div><div class="p-actions p-resolutions">${tabs(['224','384','512','768'])}</div><figure class="p-zoom"></figure></div>
       <div><table><caption>马赛克 · 仅模型推理时间</caption><thead><tr><th>画布边长</th><th>本机</th><th>浏览器</th></tr></thead>
         <tbody>${[[224,'0.20','0.81'],[384,'0.57','2.21'],[512,'1.05','4.24'],[768,'2.32','未开放']].map(([n,a,b])=>
-        `<tr><th>${n} px</th><td>${a} 秒</td><td>${n===768?b:b+' 秒'}</td></tr>`).join('')}</tbody></table>
+        `<tr><th><button aria-label="查看 ${n} 像素推理结果">${n} px</button></th><td>${a} 秒</td><td>${n===768?b:b+' 秒'}</td></tr>`).join('')}</tbody></table>
         <p class="p-caption">i7-13650HX。本机 OpenCV 4 线程，预热后取 3 次中位数。Edge 159 的 WASM 单线程各测一次。预览图取自本机，两端输入分别为原始 PNG 与网页 WebP。数值不含下载与导出。</p></div>
     </div>
     <h3>把问题留在画面里</h3>
