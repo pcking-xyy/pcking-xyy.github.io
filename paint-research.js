@@ -24,8 +24,8 @@ export async function dataset() {
 }
 
 export function evidence(root,rows,models) {
-  root.innerHTML=`<h3>哪种模型最接近原图？</h3>
-    <p>每个模型各有 20 个样本。StyleGallery 平均保留的原图结构最多，但对照剪纸肖像，五官却几乎消失。AdaIN 的平均风格距离最小，代价是一些细节被纹理覆盖。</p>
+  root.innerHTML=`<h3>平均分很高，也会画丢一张脸</h3>
+    <p>这组照片里，StyleGallery 的平均结构相似度最高，剪纸肖像的五官却几乎消失了。AdaIN 的平均风格距离最小，一些细节也被纹理盖住了。</p><button class="p-discover" data-portrait>回看那张剪纸肖像 →</button>
     <div class="p-panel">
       <div class="study-tools"><label>评价指标 <select aria-label="评价指标">${Object.entries(measures).map(([id,[label]])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
       <label>统计范围 <select aria-label="统计范围"><option value="">全部场景</option>${scenes.map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
@@ -57,8 +57,8 @@ export function evidence(root,rows,models) {
 }
 
 export function featureViewer(root,picture) {
-  root.innerHTML=`<h3>进入编码器 · 看一张图的四层响应</h3>
-    <p>下方是原始角色截图的真实 VGG 激活值。亮色代表当前通道的响应较强。换一层或换一个通道，观察鼻梁和发丝边缘如何变化。</p>
+  root.innerHTML=`<section hidden><h3>沿着亮处，找一找鼻梁</h3>
+    <p>亮处是这个通道反应强的地方。换一层看看，发丝的边缘还清楚吗？</p>
     <div class="p-panel">
       <div class="study-tools">
         <label>卷积层 <select aria-label="卷积层">${[1,2,3,4].map(i=>'<option>relu'+i+'_1</option>').join('')}</select></label>
@@ -68,9 +68,9 @@ export function featureViewer(root,picture) {
         <figure>${picture('./assets/painting-original.webp','原始角色截图')}<figcaption>输入 · 等比缩放后补边至 512 × 280</figcaption></figure>
         <figure><canvas width="64" height="35" aria-label="卷积特征热力图"></canvas><figcaption aria-live="polite">正在读取实测数据…</figcaption></figure>
       </div>
-      <p class="p-caption">每层取空间方差最大的三个通道。响应图用平均池化缩至 64 × 35，各图单独映射颜色，亮度不宜跨图比较。均值和标准差取自池化前的特征。</p>
+      <details><summary>热力图是怎么来的？</summary><p>这是原图的真实 VGG 激活值。每层取空间方差最大的三个通道。响应图用平均池化缩至 64 × 35，各图单独映射颜色，亮度不宜跨图比较。均值和标准差取自池化前的特征。</p></details>
     </div>
-    <h3>同为 50%，为什么画面不同？</h3>
+    </section><section hidden><h3>同为 50%，为什么画面不同？</h3>
     <p>同一张原图搭配《星月夜》，左图在解码前调整特征，右图把原图与完整迁移结果按像素混合。观察 0% 时的发丝，编码和解码本身也会损失细节。</p>
     <div class="p-actions study-percent">${[0,25,50,75,100].map(n=>`<button aria-pressed="${n===50}">${n}%</button>`).join('')}</div>
     <div class="p-two study-compare"></div>
@@ -78,7 +78,7 @@ export function featureViewer(root,picture) {
       <p>给同一个内容特征 c 配两幅参考画 A 和 B。设第二种画风占比为 β，特征强度为 α。</p>
       <p class="p-math">T = (1 − β) AdaIN(c, A) + β AdaIN(c, B)<br>输出 = Decoder((1 − α)c + αT)</p>
       <p>对同一个 c，两次 AdaIN 共享标准化后的特征，因此先对两个风格的均值和标准差做线性插值，只需一次解码。生成后的滑杆改变最终像素混合比例，局部画笔进一步限定作用区域。</p>
-    </details>`;
+    </details></section>`;
   const [layer,channel]=root.querySelectorAll('select');
   const canvas=root.querySelector('canvas'), ctx=canvas.getContext('2d');
   const caption=canvas.nextElementSibling;
@@ -94,6 +94,8 @@ export function featureViewer(root,picture) {
         image.data[i*4+3]=255;
       });
       ctx.putImageData(image,0,0);
+      canvas.dataset.map=layer.selectedOptions[0].textContent+' · 通道 '+index;
+      canvas.dispatchEvent(new Event('mapready'));
       caption.textContent=dims.join(' × ')+' · 通道 '+index+' · 均值 '+mu+' · 标准差 '+sigma;
     }
     layer.onchange=()=>{

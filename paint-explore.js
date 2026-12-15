@@ -23,7 +23,7 @@ export function cover(root, styles, original) {
   let untouched=true;
   function keepStudio() {
     untouched=false;
-    tryIt.textContent='立即体验　↓';
+    tryIt.textContent='直接画一张';
   }
   for(const e of ['click','change','input','drop'])studio.addEventListener(e,keepStudio,{once:true});
   tryIt.addEventListener('click',()=>{
@@ -47,7 +47,7 @@ export function cover(root, styles, original) {
       selected=i;
       if(untouched) {
         tryIt.dataset.preset=style.id;
-        tryIt.textContent='试试'+style.label+'　↓';
+        tryIt.textContent='试试'+style.label+' →';
       }
       lens.firstElementChild.replaceWith(next);
       buttons.forEach((b,n)=>b.setAttribute('aria-pressed',i===n));
@@ -111,7 +111,7 @@ export function challenge(root,styles,compare) {
       <h3>只看局部，猜得出画风吗？</h3>
       <div class="p-actions">${options.map(s=>`<button>${s.label}</button>`).join('')}</div>
       <p role="status">观察线条、色块和笔触，选一个答案。</p>
-      <div class="p-actions" hidden><button class="p-main">${last?'再玩一次':'下一题 →'}</button><button>与原图对照 ↑</button></div></div>`;
+      <div class="p-actions" hidden><button class="p-main">${last?'再玩一次':'下一题 →'}</button><button>与原图对照</button></div></div>`;
     const image=root.querySelector('img');
     const result=root.querySelector('p');
     const actions=root.querySelector('.p-actions:last-child');

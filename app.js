@@ -18,7 +18,7 @@ const outcomes = {
   'werewolf':'让五人局的主持系统引导游戏、控制倒计时，并通过手势统计投票。',
   'stone-bridges':'把桥梁资料整理成四种图表，从年代、位置和结构三个角度比较石拱桥。',
   'xor-mlp':'在两个框架中复现 XOR 训练，四个样本全部判对，并用手算结果核验自动求导。',
-  'ai-painting-master':'体验 16 种画风、双画风融合与局部绘画，查看 60 组实测和课程答辩。'
+  'ai-painting-master':'看看同一张脸的 16 种画法，再用自己的照片混合画风、画出细节。'
 };
 function poster(theme) {
   const etch = Array.from({length:13},(_,index) => '<path transform="translate(0 '+index*4+')" d="M-20 142Q45 143 78 116T225 84"/>').join('');
@@ -607,7 +607,7 @@ function setupBookshelf(projects, chapters) {
       const chapter = chapters[index];
       if (chapter.classList.contains('paint') && !chapter.dataset.mounted) {
         chapter.dataset.mounted = 'loading';
-        import('./painting.js?v=18').then(({ paintingChapter }) => {
+        import('./painting.js?v=19').then(({ paintingChapter }) => {
           paintingChapter(chapter, feature => renderFeature({feature}, index));
           chapter.dataset.mounted = 'ready';
           if (!chapter.hidden) chapter.querySelector('.project-title').focus({preventScroll:true});
