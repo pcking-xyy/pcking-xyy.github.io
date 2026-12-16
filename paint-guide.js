@@ -1,20 +1,9 @@
-const prompts=[
-  '回到封面，再换一支笔',
-  '轮到你了，想用哪张照片？',
-  '先看一张脸的十六种画法',
-  '换个模型，谁把五官画丢了？',
-  '一幅水彩，怎么画进照片里？',
-  '照片留在你的设备上，画是怎么生成的？',
-  '画坏了，问题出在哪儿？',
-  '哪些细节值得留下？',
-  '看看这些画和模型从哪来'
-];
 export const route=[0,2,3,4,1,5,6,7,8];
 
 export function guide(root,parts,names) {
   const find=sel=>root.querySelector(sel);
-  const nav=find('.p-nav'), trail=find('.p-trail'), foot=find('.p-continue');
-  const next=find('[data-next-part]'), directory=find('.p-index');
+  const nav=find('.p-nav'), trail=find('.p-trail');
+  const next=find('[data-after]'), directory=find('.p-index');
   const status=find('.p-location');
   find('[data-index-open]').onclick=()=>directory.showModal();
   const notes=find('.p-notes');
@@ -39,7 +28,7 @@ export function guide(root,parts,names) {
     index=n;
     parts.forEach((part,i)=>part.hidden=i!==id);
     if(directory.open)directory.close();
-    find('.p-route').hidden=foot.hidden=!id;
+    find('.p-route').hidden=!id;
     trail.hidden=!!id;
     root.classList.toggle('in-guide',!!id);
     for(const btn of nav.children) {
@@ -51,8 +40,8 @@ export function guide(root,parts,names) {
       const after=onward();
       status.innerHTML=direct?'我的画室':`<b>0${n}</b> / 08　 ${names[id]}`;
       find('.p-route').style.setProperty('--read',(direct?0:n*100/(route.length-1))+'%');
-      find('[data-after]').textContent=direct?'逛展 →':after?'下一幕 →':'回封面 ↺';
-      next.innerHTML=direct?'逛逛十六种画风　→':`<span>${after?'下一幕':'再逛一次'}</span> ${prompts[after]}　→`;
+      next.textContent=direct?'逛展 →':after?'下一幕 →':'回封面 ↺';
+      next.title=names[after];
     }
     if(!focus)return;
     parts[id].focus({preventScroll:true});
@@ -65,7 +54,6 @@ export function guide(root,parts,names) {
   const prev=find('[data-before]');
   prev.onclick=()=>open(direct?0:route[index-1]);
   next.onclick=()=>open(onward());
-  find('[data-after]').onclick=next.onclick;
   root.addEventListener('keydown',e=>{
     if(!index || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ||
       e.target.closest('dialog,input,select,textarea,button,.p-sheet'))return;

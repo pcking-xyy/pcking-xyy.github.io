@@ -24,16 +24,16 @@ export async function dataset() {
 }
 
 export function evidence(root,rows,models) {
-  root.innerHTML=`<h3>平均分很高，也会画丢一张脸</h3>
-    <p>这组照片里，StyleGallery 的平均结构相似度最高，剪纸肖像的五官却几乎消失了。AdaIN 的平均风格距离最小，一些细节也被纹理盖住了。</p><button class="p-discover" data-portrait>回看那张剪纸肖像 →</button>
+  root.innerHTML=`<h3>高分也会丢掉五官</h3>
+    <p>StyleGallery 的平均结构相似度最高，剪纸肖像却丢了五官。</p><button class="p-discover" data-portrait>回看那张剪纸肖像 →</button>
     <div class="p-panel">
       <div class="study-tools"><label>评价指标 <select aria-label="评价指标">${Object.entries(measures).map(([id,[label]])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
       <label>统计范围 <select aria-label="统计范围"><option value="">全部场景</option>${scenes.map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
-      <a href="${dir}measurements.csv" download="风格迁移-60组实测.csv">下载 60 组原始数据 ↓</a></div>
+      <a href="${dir}measurements.csv" download="风格迁移-60组实测.csv">下载 CSV ↓</a></div>
       <div class="study-bars" aria-live="polite"></div>
-      <p class="p-caption">五类原图各一张，每张搭配四幅参考画。比较的是这组配置下的样本均值，不能推断所有图片的表现。</p>
+      <p class="p-caption">仅比较本组样本，结果不代表所有场景。</p>
     </div>
-    <details><summary>实验报告 · 数据处理与评价方法</summary>
+    <details><summary>数据与评价方法</summary>
       <p>用相同的原图与参考画分别运行三种本机模型，每个组合一次，固定 PyTorch 初始种子为 42。评测读取导出 PNG，网页展示缩小后的 WebP。单图计时精度为毫秒。</p>
       <p>图像等比缩到长边 256。用 LPIPS 0.1.4 的 SqueezeNet 网络计算生成图与原图的感知距离，RGB 输入归一到 [−1, 1]。灰度 SSIM 使用 scikit-image 默认 7 × 7 窗口，像素范围 0–255。</p>
       <p>风格距离是本实验的辅助指标。取归一化 VGG 的 relu1_1、relu2_1、relu3_1 和 relu4_1，把特征展平为通道 × 位置。每层计算 G = FFᵀ / ‖FFᵀ‖ᶠ，生成图与参考画的 G 做差，取 Frobenius 范数后对四层求均值。评测网络与 AdaIN 共用编码器，结果可能偏向 AdaIN。</p>
@@ -58,7 +58,7 @@ export function evidence(root,rows,models) {
 
 export function featureViewer(root,picture) {
   root.innerHTML=`<section hidden><h3>沿着亮处，找一找鼻梁</h3>
-    <p>亮处是这个通道反应强的地方。换一层看看，发丝的边缘还清楚吗？</p>
+    <p>越亮，响应越强。换一层看看发丝的边缘。</p>
     <div class="p-panel">
       <div class="study-tools">
         <label>卷积层 <select aria-label="卷积层">${[1,2,3,4].map(i=>'<option>relu'+i+'_1</option>').join('')}</select></label>
@@ -71,10 +71,10 @@ export function featureViewer(root,picture) {
       <details><summary>热力图是怎么来的？</summary><p>这是原图的真实 VGG 激活值。每层取空间方差最大的三个通道。响应图用平均池化缩至 64 × 35，各图单独映射颜色，亮度不宜跨图比较。均值和标准差取自池化前的特征。</p></details>
     </div>
     </section><section hidden><h3>同为 50%，为什么画面不同？</h3>
-    <p>同一张原图搭配《星月夜》，左图在解码前调整特征，右图把原图与完整迁移结果按像素混合。观察 0% 时的发丝，编码和解码本身也会损失细节。</p>
+    <p>左图调整模型特征，右图混合成品与原图。试试 0%，观察发丝的差别。</p>
     <div class="p-actions study-percent">${[0,25,50,75,100].map(n=>`<button aria-pressed="${n===50}">${n}%</button>`).join('')}</div>
     <div class="p-two study-compare"></div>
-    <details><summary>查看双画风与强度的计算方式</summary>
+    <details><summary>双画风与强度算法</summary>
       <p>给同一个内容特征 c 配两幅参考画 A 和 B。设第二种画风占比为 β，特征强度为 α。</p>
       <p class="p-math">T = (1 − β) AdaIN(c, A) + β AdaIN(c, B)<br>输出 = Decoder((1 − α)c + αT)</p>
       <p>对同一个 c，两次 AdaIN 共享标准化后的特征，因此先对两个风格的均值和标准差做线性插值，只需一次解码。生成后的滑杆改变最终像素混合比例，局部画笔进一步限定作用区域。</p>

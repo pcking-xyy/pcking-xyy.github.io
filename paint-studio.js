@@ -11,10 +11,10 @@ export function mountStudio(root, original, presets) {
       <div class="p-desk">
         <div class="studio-head"><button data-open-book aria-haspopup="dialog">我的收藏</button><button data-screen title="快捷键 F">全屏画室</button></div>
         <div class="p-files">
-          <label class="p-drop"><input type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择照片">
-            <strong>＋ 选择或拖入照片</strong><small>JPG · PNG · WebP / 32 MB</small>
+          <label class="p-drop" title="JPG、PNG 或 WebP，最大 32 MB"><input type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择照片，支持 32 MB 内的 JPG、PNG、WebP">
+            <strong>＋ 选择或拖入照片</strong>
           </label>
-          <button data-example>用示例图</button>
+          <button data-example>示例图</button>
         </div>
         <fieldset><legend>画风</legend>
           <button class="p-selected" aria-haspopup="dialog"></button>
@@ -43,6 +43,7 @@ export function mountStudio(root, original, presets) {
           </div>
         </div>
         <label class="quality">推理长边<select aria-label="推理长边"><option value="0">自动</option><option>224</option><option>384</option><option>512</option></select></label>
+        <div class="p-caption" data-dim></div><small data-load></small>
         <small>内存不足时降至 224 px。AdaIN 不放大小图。</small>
         </details>
         <button class="p-main" data-run disabled>生成画作</button>
@@ -50,7 +51,6 @@ export function mountStudio(root, original, presets) {
       </div>
       <div class="p-easel">
         <div class="p-sheet"><canvas aria-label="所选原图"></canvas><canvas hidden aria-label="生成画作"></canvas><i hidden></i></div>
-        <div class="p-caption" data-dim></div>
         <div data-result hidden>
           <label>原图与画作分界 <input aria-label="原图与画作分界" type="range" min="0" max="100" value="35"><output></output></label>
           <label>效果强度（后期混合）<input aria-label="效果强度" type="range" min="0" max="100" value="100"><output></output></label>
@@ -109,6 +109,7 @@ export function mountStudio(root, original, presets) {
     const tip=$('[data-tip]');
     box.firstChild.textContent=reason;
     tip.textContent=selected===btn?'推荐 · '+btn.textContent:'试试'+btn.textContent+' ↗';
+    box.hidden=selected===btn;
     tip.disabled=selected===btn;
     tip.onclick=()=>{dual.setAttribute('aria-pressed','false');select(btn);};
     box.title='根据原图的亮度、色彩和纹理在本机匹配';
@@ -136,7 +137,7 @@ export function mountStudio(root, original, presets) {
     other.value = choices.includes(old) ? old : choices.includes('ink-landscape') ? 'ink-landscape' : 'starry-night';
     $('[data-weights]').textContent = selected.textContent+' '+(100-ratio.value)+'%　/　'+other.selectedOptions[0].textContent+' '+ratio.value+'%';
     $('[data-alpha]').textContent = alpha.value+'%';
-    $('.tune summary').textContent=isDual()?'双画风 · '+other.selectedOptions[0].textContent+' '+ratio.value+'%':supportsBlend()&&alpha.value!=='100'?'特征强度 '+alpha.value+'% · 调整':'参考图 · 融合与精度';
+    $('.tune summary').textContent=isDual()?'双画风 · '+other.selectedOptions[0].textContent+' '+ratio.value+'%':supportsBlend()&&alpha.value!=='100'?'特征强度 '+alpha.value+'% · 调整':'更多设置';
   }
   dual.onclick = () => {
     dual.setAttribute('aria-pressed',String(!isDual()));
@@ -151,7 +152,8 @@ export function mountStudio(root, original, presets) {
   let photoRequest = 0, refRequest = 0, readingRef = false;
   function describe() {
     const method = selected.dataset.model;
-    message.textContent = method + ' · 首次加载约 ' +
+    message.textContent = '';
+    $('[data-load]').textContent = method + ' · 首次加载约 ' +
       (method === 'AdaIN' ? '39' : '18') + ' MB';
   }
   function reset() {
