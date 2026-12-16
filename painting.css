@@ -623,3 +623,44 @@ body:has(.paint.in-guide.after-dark:not([hidden])) :is(.brand,.site-header a,.si
  .reader .paint.in-guide.after-dark .p-part:not(.p-intro)>h2{font-size:clamp(22px,5.8vw,26px);letter-spacing:.01em}
  .reader .paint.in-guide.after-dark .p-part:not(.p-intro)>h2:after{font-size:11px}
 }
+/* The studio keeps the photograph visible while secondary tools stay folded. */
+.paint .p-studio [data-result]>.p-actions{flex-direction:row-reverse;justify-content:flex-start}
+.paint .p-studio [data-result]>.p-actions button{font-size:14px;padding-inline:11px}
+@media(max-width:500px){.paint .p-studio [data-result]>.p-actions button{font-size:12px;padding-inline:7px}}
+.paint .tour-label{font-size:13px;letter-spacing:.08em;color:var(--muted)}
+.paint .studio-head:has(:only-child){justify-content:flex-end}
+.paint .studio-head,.paint .quality,.paint .advice{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.reader .paint .p-desk :is(.studio-head,.advice) button{padding:4px 0;background:none;color:var(--accent);border:0;min-height:30px;font-size:13px}
+.reader .paint.in-guide.after-dark .p-desk :is(.studio-head,.advice) button{color:var(--gold)}
+.paint .advice{margin-top:6px}
+.paint .advice small{font-size:12px}
+.paint .advice button:disabled{opacity:.85}
+.paint .tune{padding:0;border:none;margin:0;background:none}
+.paint .tune summary{font-size:14px;padding:9px 0;cursor:pointer}
+.paint .tune .p-blend{margin-block:10px}
+.paint .tune .quality{font-size:14px;margin-bottom:6px}
+.paint .p-studio:is(:fullscreen,.focus-room){position:fixed;inset:0;z-index:1000;align-content:safe center;overflow:auto;overscroll-behavior:contain;width:100%;height:100dvh;padding:clamp(14px,4vw,76px);background:var(--sheet,#faf9f4);border-radius:0;box-sizing:border-box}
+.reader .paint.after-dark .p-studio:is(:fullscreen,.focus-room){background:radial-gradient(ellipse at 25% 50%,#203141,#090f16 75%)}
+.paint .p-studio:is(:fullscreen,.focus-room) .p-easel{position:static;align-self:center}
+.paint .p-sheet.developing:after{content:"成品揭幕 · 动画演示";position:absolute;bottom:10px;left:10px;color:#fff7de;background:#081420db;padding:4px 10px;font-size:12px;border-radius:6px;pointer-events:none}
+.paint dialog.folio{width:min(780px,94vw)}
+.paint .folio section{margin-top:14px;font-size:14px}
+.paint .folio section>button,.paint .folio section>small{margin:10px 4px 5px 0}
+.paint .folio small{display:block;line-height:1.7}
+.paint .folio label{display:flex;align-items:center;gap:10px;font-size:14px}
+.paint .folio input[type=text]{width:min(70%,260px);border:1px solid var(--rim);border-radius:6px;background:transparent;color:inherit;padding:8px}
+.paint .folio input[type=checkbox]{width:18px;height:18px;accent-color:#34706c}
+.paint .folio .proof{background:#08121d;padding:14px;border-radius:10px;margin-bottom:14px}
+.paint .folio .proof canvas{display:block;max-width:100%;max-height:40dvh;margin:auto;box-shadow:0 6px 20px #0005}
+.paint .folio :is(.pair,.maps,.prints){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.paint .folio .maps small{grid-column:1/-1}
+.paint .folio .facts{white-space:pre-line;line-height:1.85;margin:12px 0}
+.paint .folio figure{margin:0;text-align:center;font-size:13px}
+.paint .folio figure :is(canvas,img){display:block;object-fit:contain;width:100%;height:clamp(90px,18vh,220px);background:#09121c;margin-bottom:6px;border-radius:5px}
+.paint .folio .maps canvas{image-rendering:pixelated}
+.paint .folio .prints button{font-size:13px;padding:5px 10px;margin-top:6px}
+@media(max-width:800px){.paint .tour-label{display:none}.paint .p-trail{display:flex;justify-content:space-between}}
+@media(max-width:500px){.paint .folio .prints{grid-template-columns:minmax(0,1fr)}.paint .p-links button{font-size:13px;padding-inline:8px}}
+
+
+.paint .folio-tabs{display:flex;flex-wrap:wrap;gap:5px}.paint .folio-tabs button{font-size:13px;padding:6px 9px}

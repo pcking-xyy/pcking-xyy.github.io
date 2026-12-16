@@ -61,7 +61,7 @@ header .push{margin-left:auto;display:flex;gap:16px;align-items:center}
 .art{position:absolute;overflow:hidden;right:0;inset-block:0;width:79%;z-index:0;cursor:crosshair;touch-action:none;outline-offset:-4px;user-select:none;-webkit-user-select:none}
 .art img,.art canvas{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;object-position:42% 48%}
 .art{mask-image:linear-gradient(90deg,transparent,#0002 7%,#000b 23%,#000 37%)}
-.art:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#080e15 0%,#080e15df 11%,#080e150a 35%,transparent 73%,#080e159c 100%),linear-gradient(90deg,#08101b83,transparent 42%,#080e1506 75%,#080e1540);pointer-events:none}
+.art:after{content:"";position:absolute;inset:0;background:radial-gradient(circle 200px at var(--spot,-400px -400px),#ffedba26,transparent),linear-gradient(0deg,#080e15 0%,#080e15df 11%,#080e150a 35%,transparent 73%,#080e159c 100%),linear-gradient(90deg,#08101b83,transparent 42%,#080e1506 75%,#080e1540);pointer-events:none}
 .loupe{position:absolute;z-index:1;left:0;top:0;width:clamp(136px,16vw,260px);aspect-ratio:1;border-radius:100%;border:1px solid #ffeed1;box-shadow:0 0 0 5px #0a14285a,0 8px 40px #0005;background:#171b21;overflow:hidden;pointer-events:none;transform:translate(-50%,-50%)}
 .art .loupe img{width:auto;height:auto;max-width:none;position:absolute;inset:auto}
 .art.zoom{cursor:none}
@@ -182,7 +182,7 @@ footer .round{width:40px;height:40px}
     zoom.lastChild.textContent=zoomOn?'收起镜头':'看笔触';
     base.lastChild.textContent=originalOn?'看画作':'看原图';
     [...ink.children].forEach((btn,i)=>btn.setAttribute('aria-pressed',i===filter));
-    $('.hint').textContent=filter>=0?hex(palette[filter])+'　·　再点一次还原':zoomOn?'移动镜头，细看笔触':originalOn?'正在看原图　·　色卡取自画作':'点击色块，找出画里的相近色';
+    $('.hint').textContent=filter>=0?hex(palette[filter])+'　·　再点一次还原':zoomOn?'移动镜头，细看笔触':originalOn?'正在看原图　·　色卡取自画作':'点击色块寻色 · ← → 换画 · F 全屏';
     position();
   }
   function reset(){
@@ -231,7 +231,7 @@ footer .round{width:40px;height:40px}
     img.after(before);
     loupe.firstElementChild.src=item.image;
     palette=samplePalette(img);
-    main.style.setProperty('--tone',palette[1].join(','));
+    main.style.setProperty('--tone',palette[2].join(','));
     $('.eyebrow').innerHTML=`<b>${pad(current+1)}</b> ${category[item.group]}`;
     $('h1').innerHTML=`${item.label}<small aria-hidden="true">画</small>`;
     $('h1').classList.toggle('long',item.label.length>4);
@@ -279,7 +279,21 @@ footer .round{width:40px;height:40px}
     if(!zoomOn){reset();zoomOn=true;refresh();}
     track(e);
   };
-  art.onpointermove=e=>{if(zoomOn)track(e);};
+  art.onpointermove=e=>{
+    if(zoomOn)track(e);
+    if(e.pointerType!=='mouse'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const r=art.getBoundingClientRect();
+    art.style.setProperty('--spot',`${e.clientX-r.left}px ${e.clientY-r.top}px`);
+  };
+  art.onpointerleave=()=>art.style.removeProperty('--spot');
+  art.title='← → 切换作品 · F 全屏 · 按住放大';
+  let ownsScreen=false;
+  async function screenMode(){
+    try {
+      if(document.fullscreenElement)await document.exitFullscreen();
+      else {await host.requestFullscreen();ownsScreen=true;}
+    } catch {toast('此浏览器暂不支持全屏',2200);}
+  }
   art.onpointerup=e=>{if(e.pointerType==='mouse'){zoomOn=false;refresh();}};
   art.onpointercancel=()=>{zoomOn=false;refresh();};
   const sizeObserver=new ResizeObserver(position);
@@ -293,6 +307,7 @@ footer .round{width:40px;height:40px}
   $('.close').onclick=leave;
   main.onkeydown=e=>{
     if(e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.key.toLowerCase()==='f'){e.preventDefault();if(!e.repeat)screenMode();return;}
     if(e.key==='Escape'){
       e.preventDefault();
       if(zoomOn||originalOn||filter>=0){reset();refresh();}else leave();
@@ -337,5 +352,5 @@ footer .round{width:40px;height:40px}
   };
   art.focus({preventScroll:true});
   select(Math.max(0,collection.findIndex(s=>s.id===startId)));
-  return ()=>{clearTimeout(timer);serial++;sizeObserver.disconnect();};
+  return ()=>{if(ownsScreen && document.fullscreenElement===host)document.exitFullscreen().catch(()=>{});clearTimeout(timer);serial++;sizeObserver.disconnect();};
 }

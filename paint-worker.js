@@ -69,6 +69,12 @@ async function adain(input,{style, reference, second, weight, alpha}) {
   progress('正在提取原图特征…');
   const content=await encode(input);
   const source=statistics(content);
+  // Compare the same high-variance encoder channel before and after AdaIN.
+  const span=content.dims[2]*content.dims[3], count=content.dims[1];
+  let channel=0;
+  for(let i=1;i<count;i++)if(source[count+i]>source[count+channel])channel=i;
+  const sample=()=>content.data.slice(channel*span,(channel+1)*span);
+  const before=sample();
   const [,channels,h,w]=content.dims;
   for (let c=0;c<channels;c++) {
     const ratio=target[c+channels]/source[c+channels];
@@ -77,7 +83,7 @@ async function adain(input,{style, reference, second, weight, alpha}) {
   }
   progress('正在解码画作…');
   const result=(await decoder.run({input:content})).result;
-  return {result,ms:performance.now()-start};
+  return {result,ms:performance.now()-start,maps:{channel,w,h,before,after:sample()}};
 }
 self.onmessage = async ({data}) => {
   try {
@@ -105,7 +111,7 @@ self.onmessage = async ({data}) => {
         pixels[i+3]=255;
       }
     }
-    self.postMessage({pixels,ms:output.ms,w,h},[pixels.buffer]);
+    self.postMessage({pixels,ms:output.ms,w,h,maps:output.maps},[pixels.buffer]);
   } catch {
     self.postMessage({error:true});
   }

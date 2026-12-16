@@ -1,7 +1,7 @@
 import { cover, challenge } from './paint-explore.js?v=2';
 import { scenes, dataset, evidence, featureViewer } from './paint-research.js?v=2';
-import { guide, route } from './paint-guide.js?v=3';
-import { mountStudio } from './paint-studio.js?v=20';
+import { guide, route } from './paint-guide.js?v=23';
+import { mountStudio } from './paint-studio.js?v=23';
 
 const asset = key => './assets/studio/' + key + '.webp';
 const original = './assets/painting-original.webp';
@@ -67,12 +67,12 @@ export function paintingChapter(root, galleryFeature) {
         <svg class="p-stroke" viewBox="0 0 290 18" aria-hidden="true"><path d="M1 13Q89 -2 261 5L241 6L290 9Q115 7 15 17L29 14Z"/><path d="M78 15Q178 6 278 12" fill="none" stroke="currentColor"/></svg>
         <p class="p-lead">换一种笔触，还能认出同一张脸吗？</p>
         <div class="p-swatches" role="group" aria-label="切换封面画风"></div>
-        <div class="p-actions p-links"><button class="p-main p-start" data-jump="2">跟我看画　→</button><button data-jump="1">直接画一张</button></div>
+        <div class="p-actions p-links"><button class="p-main p-start" data-jump="2">逛展 · 探索原理 →</button><button data-jump="1">创作 · 画一张</button></div>
         <small>神经风格迁移　 /　16 种画风</small>
       </div>
       <figure class="p-cover"></figure>
     </section>
-    <div class="p-trail"><button data-night aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="23" height="23" stroke="currentColor" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 16.1A9 9 0 0 1 8 3.2 9 9 0 1 0 19 16.1ZM16 1v10M11 6h10M21 11v4m-2-2h4"/></svg>画廊夜游</button><button data-jump="3"><b>60</b> 组实测</button><button data-jump="4"><b>05</b> 步读懂迁移</button><button data-play>看局部，猜画风　→</button></div>
+    <div class="p-trail"><button data-night aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="23" height="23" stroke="currentColor" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 16.1A9 9 0 0 1 8 3.2 9 9 0 1 0 19 16.1ZM16 1v10M11 6h10M21 11v4m-2-2h4"/></svg>画廊夜游</button><span class="tour-label">16 种画风　 /　 3 个模型　 /　 60 组实测</span><button data-play>看局部，猜画风　→</button></div>
     <div class="p-route">
       <button data-index-open aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h14M2 9h14M2 14h14"/></svg>目录</button>
       <span class="p-location"></span>
@@ -82,7 +82,7 @@ export function paintingChapter(root, galleryFeature) {
         <nav class="p-nav" aria-label="本章导航">${route.map((i,k)=>`<button data-jump="${i}"><small>${k?'0'+k:'↩'}</small>${names[i]}</button>`).join('')}</nav>
       </dialog>
     </div>
-    ${section(1,'<p>用示例图试画，或选自己的照片。图片只在浏览器内处理。</p><div id="p-live"></div>')}
+    ${section(1,'<p>照片只在你的浏览器内处理。</p><div id="p-live"></div>')}
     ${section(2,`${picker('看画方式',['两幅对照','看局部猜画风'])}
       <div class="p-pair"><div class="p-gallery"></div>
         <dialog class="p-style-book p-popup" aria-label="选择画风">
@@ -117,7 +117,7 @@ export function paintingChapter(root, galleryFeature) {
     const host=document.createElement('div');
     dialog.append(host);
     try {
-      const {nightGallery}=await import('./paint-night.js?v=2');
+      const {nightGallery}=await import('./paint-night.js?v=23');
       if(root.hidden || !night.getClientRects().length)return;
       root.append(dialog);
       dialog.showModal();
@@ -135,8 +135,7 @@ export function paintingChapter(root, galleryFeature) {
       setTimeout(()=>label.textContent=previous,3000);
     } finally {night.disabled=false;}
   };
-  $('.p-trail [data-jump="3"]').addEventListener('click',()=>parts[3].querySelector('.p-switch').lastElementChild.click());
-  $('.p-trail [data-jump="4"]').addEventListener('click',()=>parts[4].querySelector('.p-switch button').click());
+
   const dialog = $('.p-lightbox');
   root.addEventListener('click',e=>{
     const popup=e.target.closest('.p-popup');

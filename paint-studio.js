@@ -1,4 +1,5 @@
-import { brushEditor } from './paint-brush.js?v=1';
+import { brushEditor } from './paint-brush.js?v=23';
+import { folio, recommend } from './paint-folio.js?v=23';
 export function mountStudio(root, original, presets) {
   const tiles = presets.map(({id,label,model}) => {
     const thumb = id + (model === 'StyleID' ? '-adain' : '');
@@ -8,7 +9,7 @@ export function mountStudio(root, original, presets) {
   root.innerHTML = `
     <div class="p-panel p-studio">
       <div class="p-desk">
-        <strong class="p-label">照片</strong>
+        <div class="studio-head"><button data-open-book aria-haspopup="dialog">我的收藏</button><button data-screen title="快捷键 F">全屏画室</button></div>
         <div class="p-files">
           <label class="p-drop"><input type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择照片">
             <strong>＋ 选择或拖入原图</strong><small>JPG / PNG / WebP · 32 MB 内</small>
@@ -17,17 +18,19 @@ export function mountStudio(root, original, presets) {
         </div>
         <fieldset><legend>画风</legend>
           <button class="p-selected" aria-haspopup="dialog"></button>
+          <div class="advice"><small></small><button data-tip></button></div>
           <dialog class="p-popup p-style-grid" aria-label="选择画风">
             <header><h2>选择画风</h2><button data-dismiss>关闭 ×</button></header>
             <div class="p-presets">${tiles.join('')}</div>
           </dialog>
+        </fieldset>
+        <details class="tune"><summary>调画笔 · 融合与精度</summary>
           <div class="p-custom">
             <button data-style="custom" data-model="AdaIN" aria-pressed="false" hidden><canvas></canvas>自选参考图</button>
             <label class="p-drop"><input type="file" accept="image/jpeg,image/png,image/webp" aria-label="上传参考图">
               <strong>＋ 上传参考图</strong>
             </label>
           </div>
-        </fieldset>
         <div class="p-blend">
           <button data-dual aria-pressed="false">＋ 双画风融合</button>
           <div data-parameters hidden>
@@ -39,6 +42,9 @@ export function mountStudio(root, original, presets) {
             <small>调整后重新生成。0% 只重建内容，100% 完整迁移。双画风仅限 AdaIN。</small>
           </div>
         </div>
+        <label class="quality">推理长边<select aria-label="推理长边"><option value="0">自动</option><option>224</option><option>384</option><option>512</option></select></label>
+        <small>单位为像素，资源不足时降到 224。AdaIN 不放大小图。</small>
+        </details>
         <button class="p-main" data-run disabled>生成画作</button>
         <p role="status"></p>
       </div>
@@ -49,7 +55,7 @@ export function mountStudio(root, original, presets) {
           <label>原图与画作分界 <input aria-label="原图与画作分界" type="range" min="0" max="100" value="35"><output></output></label>
           <label>效果强度（后期混合）<input aria-label="效果强度" type="range" min="0" max="100" value="100"><output></output></label>
           <div class="p-retouch"></div>
-          <div class="p-actions"><button data-whole>查看完整画作</button><button class="p-main" data-save>保存画作 PNG ↓</button></div>
+          <div class="p-actions"><button data-whole>看整幅</button><button class="p-main" data-save>下载 PNG ↓</button></div>
         </div>
       </div>
     </div>`;
@@ -64,6 +70,49 @@ export function mountStudio(root, original, presets) {
   const dual = $('[data-dual]'), other = $('[data-pairing] select');
   const ratio = $('[data-pairing] input'), alpha = $('[aria-label=特征强度]');
   const brush = brushEditor($('.p-retouch'),frame,mix,()=>{split.value='0';divide();});
+  const entry=$('[data-open-book]');
+  const head=$('.studio-head');
+  const book=folio(root,base,result,()=> '后期混合 '+strength.value+'% · '+brush.edits());
+  const screen=$('[data-screen]'),studio=$('.p-studio'),quality=$('.quality select');
+  function screenLabel(){
+    screen.textContent=studio.matches(':fullscreen,.focus-room')?'退出全屏':'全屏画室';
+  }
+  studio.onfullscreenchange=screenLabel;
+  screen.onclick=async()=>{
+    if(studio.matches(':fullscreen'))await document.exitFullscreen();
+    else if(studio.classList.contains('focus-room'))studio.classList.remove('focus-room');
+    else {
+      try{await studio.requestFullscreen();}
+      catch{studio.classList.add('focus-room');}
+    }
+    screenLabel();
+  };
+  const chapter=root.closest('.paint');
+  chapter.addEventListener('keydown',e=>{
+    if(!studio.getClientRects().length||e.target.closest('dialog,input,textarea,select')||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
+    if(e.key.toLowerCase()==='f'||(e.key==='Escape'&&studio.classList.contains('focus-room'))){
+      e.preventDefault();screen.click();
+    }
+  });
+  window.addEventListener('hashchange',()=>{
+    if(studio.matches(':fullscreen'))document.exitFullscreen().catch(()=>{});
+    studio.classList.remove('focus-room');screenLabel();
+  });
+  quality.onchange=()=>{reset();if(originalSize)describe();};
+  let suggestion;
+  function suggest(){
+    const box=$('.advice');
+    box.hidden=!suggestion;
+    if(!suggestion)return;
+    const [id,reason]=suggestion;
+    const btn=styles.find(b=>b.dataset.style===id);
+    const tip=$('[data-tip]');
+    box.firstChild.textContent=reason;
+    tip.textContent=selected===btn?'推荐 · '+btn.textContent:'试试'+btn.textContent+' ↗';
+    tip.disabled=selected===btn;
+    tip.onclick=()=>{dual.setAttribute('aria-pressed','false');select(btn);};
+    box.title='根据原图的亮度、色彩和纹理在本机匹配';
+  }
   const isDual = () => dual.getAttribute('aria-pressed') === 'true';
   const supportsBlend = () => selected.dataset.model==='AdaIN';
   const recipe = () => selected.textContent + (isDual() ? ' + '+other.selectedOptions[0].textContent+' '+ratio.value+'%' : '')
@@ -72,12 +121,14 @@ export function mountStudio(root, original, presets) {
   const pick=$('.p-selected');
   pick.onclick=()=>picker.showModal();
   function updateBlend() {
+    suggest();
     const thumb=selected.querySelector('img');
     pick.innerHTML=(thumb?thumb.outerHTML:'')+'<strong>'+selected.textContent+'</strong><span>换画风　⌄</span>';
     if (!supportsBlend()) dual.setAttribute('aria-pressed','false');
+
     $('[data-parameters]').hidden = !supportsBlend();
     $('[data-pairing]').hidden = !isDual();
-    dual.textContent = isDual() ? '✓ 双画风融合 · 关闭' : '＋ 双画风融合';
+    dual.textContent = isDual() ? '关闭双画风融合' : supportsBlend()?'＋ 双画风融合':'切到 AdaIN 双画风';
     const old = other.value;
     other.replaceChildren(...styles.filter(b=>b.dataset.model==='AdaIN' && b!==selected && b!==custom)
       .map(b=>new Option(b.textContent,b.dataset.style)));
@@ -85,6 +136,7 @@ export function mountStudio(root, original, presets) {
     other.value = choices.includes(old) ? old : choices.includes('ink-landscape') ? 'ink-landscape' : 'starry-night';
     $('[data-weights]').textContent = selected.textContent+' '+(100-ratio.value)+'%　/　'+other.selectedOptions[0].textContent+' '+ratio.value+'%';
     $('[data-alpha]').textContent = alpha.value+'%';
+    $('.tune summary').textContent=isDual()?'双画风 · '+other.selectedOptions[0].textContent+' '+ratio.value+'%':supportsBlend()&&alpha.value!=='100'?'特征强度 '+alpha.value+'% · 调整':'参考图 · 融合与精度';
   }
   dual.onclick = () => {
     dual.setAttribute('aria-pressed',String(!isDual()));
@@ -106,6 +158,11 @@ export function mountStudio(root, original, presets) {
     sequence++;
     active?.cancel();
     painting = null;
+    result.getAnimations().forEach(a=>a.cancel());
+    frame.classList.remove('developing');
+    book.reset();
+    entry.textContent='我的收藏';
+    head.prepend(entry);
     brush.clear();
     result.hidden = divider.hidden = $('[data-result]').hidden = true;
     run.textContent = '生成画作';
@@ -120,7 +177,7 @@ export function mountStudio(root, original, presets) {
     const request = isReference ? ++refRequest : ++photoRequest;
     const stale = () => request !== (isReference ? refRequest : photoRequest);
     if (isReference) readingRef = true;
-    else originalSize = '';
+    else {originalSize = '';suggestion=null;suggest();}
     reset();
     const url = file ? URL.createObjectURL(file) : original;
     const img = new Image();
@@ -145,6 +202,7 @@ export function mountStudio(root, original, presets) {
         $('.p-custom strong').textContent = '更换参考图';
         select(custom);
       } else {
+        suggestion=recommend(base);suggest();
         result.width = base.width;
         result.height = base.height;
         frame.style.setProperty('--height-limit',(58 * base.width / base.height) + 'vh');
@@ -201,7 +259,7 @@ export function mountStudio(root, original, presets) {
     const pixels = ctx.getImageData(0,0,width,height).data;
     const reference = selected === custom ?
       referenceCanvas.getContext('2d').getImageData(0,0,referenceCanvas.width,referenceCanvas.height) : null;
-    const worker = new Worker(new URL('./paint-worker.js?v=17',import.meta.url), {type:'module'});
+    const worker = new Worker(new URL('./paint-worker.js?v=23',import.meta.url), {type:'module'});
     return new Promise((resolve,reject) => {
       active = { cancel: () => reject(new Error()) };
       worker.timer = setTimeout(active.cancel, 120000);
@@ -210,7 +268,7 @@ export function mountStudio(root, original, presets) {
         if (data.progress) { message.textContent = data.progress; return; }
         if (data.error) { reject(new Error()); return; }
         ctx.putImageData(new ImageData(data.pixels, width, height),0,0);
-        resolve({ temp, ms:data.ms, w:data.w, h:data.h });
+        resolve({ temp, ms:data.ms, w:data.w, h:data.h, maps:data.maps });
       };
       worker.postMessage({
         width,height,size,pixels,style:selected.dataset.style,
@@ -224,7 +282,9 @@ export function mountStudio(root, original, presets) {
     });
   }
   function divide() {
+    result.getAnimations().forEach(a=>a.cancel());
     result.style.clipPath = 'inset(0 0 0 ' + split.value + '%)';
+    $('[data-whole]').hidden=split.value==='0';
     divider.style.left = split.value + '%';
     divider.hidden = ['0','100'].includes(split.value);
     split.nextElementSibling.value = split.value + '%';
@@ -257,20 +317,37 @@ export function mountStudio(root, original, presets) {
     const id = sequence;
     run.disabled = true;
     message.textContent = '正在加载运行库和' + selected.textContent + '模型…';
-    for (const size of [matchMedia('(max-width: 768px), (pointer: coarse)').matches ? 384 : 512,224]) {
+    const wanted=Number(quality.value)||(matchMedia('(max-width: 768px), (pointer: coarse)').matches ? 384 : 512);
+    for (const size of new Set([wanted,224])) {
       try {
-        const { temp, ms, w, h } = await infer(size);
+        const { temp, ms, w, h, maps } = await infer(size);
         if (id !== sequence) return;
         painting = temp;
-        split.value = '35';
+        split.value = '0';
         strength.value = '100';
         result.hidden = $('[data-result]').hidden = false;
         mix();
         divide();
         $('[data-dim]').textContent = originalSize + ' · 推理 ' + w + ' × ' + h + ' · 导出 ' + base.width + ' × ' + base.height;
-        message.textContent = recipe() + ' · ' + selected.dataset.model + ' 已生成，模型推理 ' + (ms/1000).toFixed(2) + ' 秒。' +
-          (size === 224 ? '已使用轻量尺寸。' : '') + '保存时仅导出混合后的完整画作。';
+        if(root.getClientRects().length && frame.getBoundingClientRect().bottom<90)frame.scrollIntoView({block:'center'});
+        message.textContent = recipe() + ' · ' + selected.dataset.model + ' 已生成，推理 ' + (ms/1000).toFixed(2) + ' 秒。' +
+          (size === 224 ? '已使用轻量尺寸。' : '') + '';
         run.textContent = '重新生成';
+        entry.textContent='明信片 · 报告 · 收藏';
+        $('[data-save]').after(entry);
+        book.generated({maps,ms,title:recipe(),model:selected.dataset.model,
+          dim:$('[data-dim]').textContent+' · 目标长边 '+wanted+' px'+(wanted!==size?'（已降至 224）':''),
+          date:new Date().toLocaleString('zh-CN'),reason:'原图分析（亮度、色彩与纹理） · '+suggestion[1]});
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+          // A visual reveal only. No intermediate inference steps are simulated.
+          frame.classList.add('developing');
+          const strokes=Array.from({length:121},(_,i)=>6*Math.sin(i*.13)+3*Math.sin(i*.54)+Math.sin(i*4)*1.8);
+          const reveal=result.animate([0,25,50,75,100].map(x=>({
+            clipPath:'polygon(0 0,'+strokes.map((offset,i)=>`${x*1.3-15+offset}% ${i/1.2}%`).join(',')+',0 100%)',
+            opacity:.5+x/200
+          })),{duration:1250,easing:'ease-in-out'});
+          reveal.onfinish=reveal.oncancel=()=>frame.classList.remove('developing');
+        }
         break;
       } catch {
         if (id !== sequence) return;

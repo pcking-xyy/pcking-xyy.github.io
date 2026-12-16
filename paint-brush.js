@@ -84,6 +84,7 @@ export function brushEditor(panel,frame,render,reveal) {
   $('[data-blank]').onclick=()=>{reset(false);tool('paint');render();};
   $('[data-full]').onclick=()=>{reset(true);reveal();render();};
   return {
+    edits:()=> (full?'全图风格化':'原图起笔')+' · '+history.length+' 笔',
     clear(){reset(true);$('details').open=false;},
     apply(image) {
       if(!history.length && full)return image;

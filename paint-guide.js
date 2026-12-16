@@ -28,9 +28,13 @@ export function guide(root,parts,names) {
   light.onclick=()=>theme(root.classList.contains('after-dark'));
   const backdrops=['','water-lilies','','paper-cut','watercolor','ink-landscape','mosaic','starry-night','great-wave'];
   let index=0;
+  let direct=false;
+  find('.p-links [data-jump="1"]').addEventListener('click',()=>direct=true);
+  const onward=()=>direct && route[index]===1 ? 2 : route[index+1]??0;
   function open(id,focus=true) {
     const n=route.indexOf(id);
     if(n<0)return;
+    if(id!==1)direct=false;
     const forward=n>index;
     index=n;
     parts.forEach((part,i)=>part.hidden=i!==id);
@@ -44,11 +48,11 @@ export function guide(root,parts,names) {
     }
     if(id){
       root.style.setProperty('--backdrop',id===2?'var(--selected-art)':`url("./assets/studio/thumb-${backdrops[id]}.webp")`);
-      const after=route[n+1]??0;
-      status.innerHTML=`<b>0${n}</b> / 08　 ${names[id]}`;
-      find('.p-route').style.setProperty('--read',n*100/(route.length-1)+'%');
-      find('[data-after]').textContent=after?'下一幕 →':'回封面 ↺';
-      next.innerHTML=`<span>${after?'下一幕':'再逛一次'}</span> ${prompts[after]}　→`;
+      const after=onward();
+      status.innerHTML=direct?'我的画室':`<b>0${n}</b> / 08　 ${names[id]}`;
+      find('.p-route').style.setProperty('--read',(direct?0:n*100/(route.length-1))+'%');
+      find('[data-after]').textContent=direct?'逛展 →':after?'下一幕 →':'回封面 ↺';
+      next.innerHTML=direct?'逛逛十六种画风　→':`<span>${after?'下一幕':'再逛一次'}</span> ${prompts[after]}　→`;
     }
     if(!focus)return;
     parts[id].focus({preventScroll:true});
@@ -59,8 +63,8 @@ export function guide(root,parts,names) {
   }
   root.querySelectorAll('[data-jump]').forEach(btn=>btn.onclick=()=>open(Number(btn.dataset.jump)));
   const prev=find('[data-before]');
-  prev.onclick=()=>open(route[index-1]);
-  next.onclick=()=>open(route[index+1]??0);
+  prev.onclick=()=>open(direct?0:route[index-1]);
+  next.onclick=()=>open(onward());
   find('[data-after]').onclick=next.onclick;
   root.addEventListener('keydown',e=>{
     if(!index || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ||
