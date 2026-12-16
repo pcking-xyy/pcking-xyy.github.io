@@ -20,7 +20,7 @@
 .p-desk legend{font-weight:600;font-size:14px}
 .p-files,.p-custom{display:flex;align-items:stretch;gap:8px}
 .p-files .p-drop,.p-custom .p-drop{display:grid;align-content:center;flex:1;padding:9px 5px;font-size:14px}
-.paint .p-files small{font-size:11px}
+.paint .p-files small{font-size:12px}
 .p-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:6px 0 10px}
 .paint .p-presets button{display:grid;align-content:start;gap:4px;min-width:0;padding:3px 3px 5px;font-size:12px;line-height:1.35}
 .p-presets img{width:100%;aspect-ratio:1.88;object-fit:cover;border-radius:5px}
@@ -185,15 +185,15 @@
 .paint .p-intro{position:relative;isolation:isolate;overflow:hidden;margin:18px 0 0;background:#10222a;border:0;border-radius:18px;padding:0;color:#fffaf0}
 .paint .p-copy{position:relative;width:43%;padding:clamp(32px,4vw,56px) 0 clamp(28px,3.3vw,48px) 4.4%;pointer-events:none}
 .paint .p-copy button{pointer-events:auto}
-.paint .p-copy .p-kicker{font-size:12px;color:#efc586;letter-spacing:.13em;margin-bottom:26px}
-.reader .project.paint .p-intro .project-title{outline:none;font-size:clamp(44px,5vw,70px);letter-spacing:-.04em;line-height:1.16;margin:0;color:#fffbf1}
+.paint .p-copy .p-kicker{font-size:14px;color:#efc586;letter-spacing:.08em;margin-bottom:21px}
+.reader .project.paint .p-intro .project-title{outline:none;font-size:clamp(44px,5vw,70px);letter-spacing:-.012em;line-height:1.16;margin:0;color:#fffbf1}
 .p-stroke{display:block;width:60%;color:#edaf5f;fill:currentColor;margin:1px 0 0 16%}
 .paint .p-lead{color:#f9f4e9;font-size:clamp(15px,1.34vw,18px);margin:18px 0}
-.paint .p-copy small{font-size:12px;color:#c0ccce}
 .paint .p-cover{position:absolute;inset:0 0 0 32%;z-index:-1;margin:0}
 .p-lens{--x:32%;--y:52%;--r:clamp(72px,8.4vw,116px);position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:crosshair;user-select:none}
 .p-lens img{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:cover;pointer-events:none}
 .p-lens img+img{clip-path:circle(var(--r) at var(--x) var(--y))}
+@media(min-width:761px){.paint .p-lens{mask-image:linear-gradient(90deg,transparent,#000 5%)}}
 .p-lens:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#10222a 0%,#10222aec 10%,transparent 30%),linear-gradient(transparent 67%,#09152198)}
 .p-lens i{position:absolute;left:var(--x);top:var(--y);width:calc(2 * var(--r));aspect-ratio:1;border:2px solid #fff6d9;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #694e38aa,0 6px 26px #08192740;z-index:1}
 .p-lens i:after{content:"✥";display:grid;place-items:center;position:absolute;background:#fff5dc;color:#1c3841;line-height:1;font:24px/1 Georgia,serif;width:36px;aspect-ratio:1;right:8%;bottom:5%;border-radius:50%;box-shadow:0 2px 10px #18273250}
@@ -205,7 +205,7 @@
 .paint .p-swatches button{border:0;background:none;padding:3px;min-height:0;width:clamp(36px,3.4vw,48px);aspect-ratio:1;border-radius:50%;flex:none}
 .p-swatches img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .paint .p-swatches [aria-pressed=true]{box-shadow:0 0 0 2px #ffe0a4}
-.paint .p-links{margin:32px 0 24px;gap:12px}
+.paint .p-links{margin:34px 0 7px;gap:12px}
 .paint .p-links button{padding:12px 21px;border-radius:8px;color:white;background:transparent;border:1px solid #ffffff66}
 .paint .p-links button.p-main{background:#ffdb9d;color:#132830;border-color:#ffdb9d}
 .paint .p-links button:hover{background:#fff1ce;color:#182930}
@@ -213,8 +213,7 @@
 .paint .p-lens:focus-visible{outline-offset:-6px}
 .p-trail{display:flex;align-items:center;justify-content:space-between;margin:15px 0;gap:5px}
 .paint .p-trail button{background:none;border:0;display:flex;align-items:center;gap:10px;padding:7px 12px;font-weight:500;letter-spacing:.04em}
-.paint .p-trail b{font:italic 30px/1 Georgia,serif;color:var(--hi)}
-.paint .p-trail [data-play]{background:#f6e9d7;color:#824322;font-weight:600}
+.paint .p-trail [data-play]{color:#254350;font-weight:600}
 .paint .p-trail button:hover{background:var(--wash)}
 .paint .p-quiz{display:grid;grid-template-columns:46% 1fr;align-items:center;gap:4%;background:#e7eeea;border-radius:15px;margin-top:38px;padding:clamp(16px,2.3vw,32px);scroll-margin-top:66px}
 .paint .p-quiz h3{font-size:clamp(19px,2vw,26px);margin:5px 0}
@@ -254,14 +253,13 @@
  .paint .p-intro{display:flex;flex-direction:column;padding:0;margin-top:12px}
  .paint .p-copy{width:100%;padding:21px 6% 18px}
  .reader .project.paint .p-intro .project-title{font-size:clamp(34px,9.4vw,48px)}
- .paint .p-copy .p-kicker{font-size:10px;margin-bottom:10px}
+ .paint .p-copy .p-kicker{font-size:12px;margin-bottom:10px}
  .p-stroke{width:36%;max-width:150px;margin-left:13%}
  .paint .p-lead{font-size:14px;margin:6px 0 12px}
  .paint .p-swatches{font-size:12px;gap:6px}
  .paint .p-swatches button{width:clamp(32px,9vw,42px)}
- .paint .p-links{margin:15px 0 10px;gap:9px}
+ .paint .p-links{margin:17px 0 2px;gap:9px}
  .paint .p-links button{padding:8px 10px}
- .paint .p-copy small{font-size:10px}
  .paint .p-cover{position:relative;inset:auto;aspect-ratio:1.62;z-index:0}
  .p-lens{--r:clamp(46px,16vw,95px)}
  .p-lens:after{background:linear-gradient(transparent 70%,#08141bad)}
@@ -270,7 +268,6 @@
  .paint .p-cover button{font-size:12px;padding:6px 10px;min-height:34px}
  .p-trail{display:grid;grid-template-columns:1fr 1fr;margin:9px 0}
  .paint .p-trail button{font-size:12px;padding:5px 4px;justify-content:center}
- .paint .p-trail b{font-size:23px}
  .paint .p-quiz{grid-template-columns:1fr;gap:16px}
  .paint .p-quiz button{font-size:12px;padding:7px}
  .paint .p-quiz .p-actions{gap:5px}
@@ -459,8 +456,8 @@ body:has(.p-popup[open]){overflow:hidden}
 .paint .p-custom .p-drop{border:none;background:none;padding:5px;color:#46686b;font-size:13px}
 .paint .p-custom strong{font-weight:500}
 .paint .p-desk fieldset{margin:6px 0 0}
-.paint .p-desk [role=status]{min-height:0;font-size:12px;line-height:1.6;text-align:center}
-.paint .p-desk [data-run]{min-height:46px}
+.paint .p-desk [role=status]{min-height:0;font-size:14px;line-height:1.6;text-align:center}
+.paint .p-desk [data-run]{min-height:48px;font-size:16px;letter-spacing:.07em}
 .paint .p-screens button{border:none;border-left:2px solid #cbd4d2;border-radius:0;background:transparent;color:#536466}
 .paint .p-screens button[aria-pressed=true]{background:#e6efeb;border-color:#214c53;color:#183f46}
 .paint .p-backstage .p-app{padding:17px 17px 8px;background:#edeee9;border-radius:12px}
@@ -568,7 +565,7 @@ body:has(.paint.in-guide.after-dark:not([hidden])) :is(.brand,.site-header a,.si
  & .p-route [data-light]{color:#c1cdd4}
  & .p-location{color:#b5c0cb;border-color:var(--rim);letter-spacing:.08em}
  & .p-location b{font:italic 19px Georgia;color:var(--gold)}
- & .p-part:not(.p-intro)>h2{font:500 clamp(27px,3vw,48px)/1.3 var(--serif);letter-spacing:.045em;color:#fff9ee;text-wrap:balance}
+ & .p-part:not(.p-intro)>h2{font:500 clamp(28px,2.85vw,44px)/1.35 var(--serif);letter-spacing:.025em;color:#fff9ee;text-wrap:balance}
  & .p-part:not(.p-intro)>h2:after{content:"画";display:inline-grid;place-items:center;vertical-align:top;font:500 .36em/1 var(--serif);border:1px solid #f3aa81;border-radius:3px;color:#ffd8b3;background:#873930;width:1.45em;height:1.5em;margin:.42em 0 0 .65em;transform:rotate(5deg)}
  & .p-switch button{color:#b9c5ce}
  & .p-switch button:is(:hover,[aria-pressed=true]){color:var(--gold);border-color:var(--gold)}
@@ -627,13 +624,13 @@ body:has(.paint.in-guide.after-dark:not([hidden])) :is(.brand,.site-header a,.si
 .paint .p-studio [data-result]>.p-actions{flex-direction:row-reverse;justify-content:flex-start}
 .paint .p-studio [data-result]>.p-actions button{font-size:14px;padding-inline:11px}
 @media(max-width:500px){.paint .p-studio [data-result]>.p-actions button{font-size:12px;padding-inline:7px}}
-.paint .tour-label{font-size:13px;letter-spacing:.08em;color:var(--muted)}
+.paint .tour-line{height:1px;flex:1;margin:0 14px;background:var(--line)}
 .paint .studio-head:has(:only-child){justify-content:flex-end}
 .paint .studio-head,.paint .quality,.paint .advice{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
 .reader .paint .p-desk :is(.studio-head,.advice) button{padding:4px 0;background:none;color:var(--accent);border:0;min-height:30px;font-size:13px}
 .reader .paint.in-guide.after-dark .p-desk :is(.studio-head,.advice) button{color:var(--gold)}
 .paint .advice{margin-top:6px}
-.paint .advice small{font-size:12px}
+.paint .advice small{font-size:13px}
 .paint .advice button:disabled{opacity:.85}
 .paint .tune{padding:0;border:none;margin:0;background:none}
 .paint .tune summary{font-size:14px;padding:9px 0;cursor:pointer}
@@ -659,8 +656,48 @@ body:has(.paint.in-guide.after-dark:not([hidden])) :is(.brand,.site-header a,.si
 .paint .folio figure :is(canvas,img){display:block;object-fit:contain;width:100%;height:clamp(90px,18vh,220px);background:#09121c;margin-bottom:6px;border-radius:5px}
 .paint .folio .maps canvas{image-rendering:pixelated}
 .paint .folio .prints button{font-size:13px;padding:5px 10px;margin-top:6px}
-@media(max-width:800px){.paint .tour-label{display:none}.paint .p-trail{display:flex;justify-content:space-between}}
-@media(max-width:500px){.paint .folio .prints{grid-template-columns:minmax(0,1fr)}.paint .p-links button{font-size:13px;padding-inline:8px}}
+@media(max-width:800px){.paint .p-trail{display:flex;justify-content:space-between}}
+@media(max-width:500px){.paint .folio .prints{grid-template-columns:minmax(0,1fr)}.paint .p-links button{font-size:14px;padding-inline:9px}}
 
 
 .paint .folio-tabs{display:flex;flex-wrap:wrap;gap:5px}.paint .folio-tabs button{font-size:13px;padding:6px 9px}
+/* Chapter six: reading rhythm and deliberate action feedback. */
+.reader .paint{--font:"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-family:var(--font);font-variant-numeric:tabular-nums}
+.paint .p-links .p-start{display:inline-flex;align-items:center;justify-content:center;gap:.65em}
+.paint .p-links button{white-space:nowrap}
+.paint .p-links .p-start span{font:500 1.25em/1 var(--font)}
+.paint .p-trail [data-night] svg{transform-origin:50% 55%}
+.paint .p-desk [data-run][aria-busy=true]{opacity:1;cursor:progress}
+.paint .p-desk [data-run][aria-busy=true]:before{content:"";display:inline-block;width:.82em;height:.82em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-.12em;margin-right:.7em}
+.paint .p-desk .advice button:disabled{cursor:default}
+.paint .p-desk .p-selected strong{font-size:16px}
+.paint .p-desk .p-selected span,.paint .p-desk .studio-head button{font-size:14px}
+.paint .p-desk .p-drop strong{font-weight:600}
+.paint .p-part:not(.p-intro)>h2{text-wrap:balance}
+@media(min-width:1000px){
+ .paint .p-swatches,.paint .p-cover button,.paint .p-gallery .p-info p,.paint .p-gallery .p-info small,.paint .p-pager [data-choose],.paint .p-caption,.paint figcaption{font-size:14px}
+ .paint .p-part .p-info .p-look,.paint .p-part .p-info strong,.paint .p-links button,.paint .p-part>.p-switch button,.paint .p-studio [data-save]{font-size:16px}
+ .paint .p-part :is(.p-script,.p-backstage,.p-ending,.p-lab,.p-credits) p:not(.p-caption,.p-clue){font-size:16px;line-height:1.8}
+ .paint .p-links button{min-width:140px;min-height:50px}
+ .paint .p-route .p-route-keys button,.paint .p-route [data-index-open],.paint .p-continue [data-next-part],.paint .p-trail button{font-size:15px}
+ .paint .p-route [data-after]{padding-inline:18px}
+ .paint .p-pager [data-choose]{font-weight:500}
+ .paint .p-gallery .p-info{margin-top:22px;padding-top:20px}
+ .paint .p-desk .tune summary,.paint .p-desk .p-label,.paint .p-desk legend{font-size:15px}
+}
+@media(max-width:360px){.paint .p-links button{font-size:13px;padding-inline:7px}.paint .p-links{gap:6px}}
+@media(prefers-reduced-motion:no-preference){
+ .reader .paint :is(.p-links button,[data-run],[data-choose],[data-after],[data-night],[data-save],[data-next-part],.p-selected){transition:background-color .2s,color .2s,box-shadow .22s,transform .22s ease-out}
+ .paint .p-start span,.paint .p-trail [data-night] svg,.paint .p-selected span{transition:transform .23s ease-out}
+ .paint .p-desk [data-run][aria-busy=true]:before{animation:brush-spin .85s linear infinite}
+ @keyframes brush-spin{to{transform:rotate(1turn)}}
+ @media(hover:hover){
+  .reader .paint :is(.p-links button,[data-run],[data-choose],[data-after],[data-night],[data-save],.p-selected):enabled:hover{transform:translateY(-2px);box-shadow:0 6px 16px #0c1b2b26}
+  .reader .paint.after-dark.in-guide :is([data-run],[data-choose],[data-save]):enabled:hover{box-shadow:0 5px 22px #f7c67d38}
+  .paint .p-start:hover span{transform:translateX(4px)}
+  .paint .p-continue [data-next-part]:hover{transform:translateX(-3px)}
+  .paint .p-trail [data-night]:hover svg{transform:rotate(-18deg)}
+  .paint .p-selected:hover span{transform:translateY(2px)}
+ }
+ .reader .paint :is(.p-links button,[data-run],[data-choose],[data-after],[data-night],[data-save],.p-selected):enabled:active{transform:scale(.975);box-shadow:none;transition-duration:80ms}
+}

@@ -6,15 +6,13 @@ export function cover(root, styles, original) {
   art.innerHTML = `<div class="p-lens" tabindex="0" role="group" aria-label="原图取景框，拖动或按方向键移动，空格开关圆框">
     <img src="${picks[0].image}" fetchpriority="high" alt="${picks[0].label}风格作品">
     <img src="${original}" alt="角色原图"><i aria-hidden="true"></i></div>
-    <figcaption><span>移动圆框，透看原图</span><button aria-pressed="false">收起圆框</button></figcaption>`;
+    <figcaption><button aria-pressed="false">隐藏原图</button></figcaption>`;
   const lens=art.querySelector('.p-lens'), toggle=art.querySelector('button');
-  const caption=art.querySelector('span');
-  let selected=0, x=32, y=52;
+  let x=32, y=52;
   function reveal(full) {
     lens.classList.toggle('is-full',full);
     toggle.setAttribute('aria-pressed',full);
-    toggle.textContent=full?'打开圆框':'收起圆框';
-    caption.textContent=full?'本机生成作品 · '+picks[selected].label:'移动圆框，透看原图';
+    toggle.textContent=full?'对照原图':'隐藏原图';
   }
   toggle.onclick=()=>reveal(!lens.classList.contains('is-full'));
   const tryIt=root.querySelector('[data-jump="1"]');
@@ -23,7 +21,7 @@ export function cover(root, styles, original) {
   let untouched=true;
   function keepStudio() {
     untouched=false;
-    tryIt.textContent='直接画一张';
+    tryIt.textContent='回到画室';
   }
   for(const e of ['click','change','input','drop'])studio.addEventListener(e,keepStudio,{once:true});
   tryIt.addEventListener('click',()=>{
@@ -44,10 +42,9 @@ export function cover(root, styles, original) {
         return;
       }
       if(token!==ticket)return;
-      selected=i;
       if(untouched) {
         tryIt.dataset.preset=style.id;
-        tryIt.textContent='试试'+style.label+' →';
+        tryIt.textContent='画一张'+style.label;
       }
       lens.firstElementChild.replaceWith(next);
       buttons.forEach((b,n)=>b.setAttribute('aria-pressed',i===n));

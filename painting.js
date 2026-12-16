@@ -1,7 +1,7 @@
-import { cover, challenge } from './paint-explore.js?v=2';
+import { cover, challenge } from './paint-explore.js?v=24';
 import { scenes, dataset, evidence, featureViewer } from './paint-research.js?v=2';
 import { guide, route } from './paint-guide.js?v=23';
-import { mountStudio } from './paint-studio.js?v=23';
+import { mountStudio } from './paint-studio.js?v=24';
 
 const asset = key => './assets/studio/' + key + '.webp';
 const original = './assets/painting-original.webp';
@@ -46,7 +46,7 @@ function jump(node) {
   node.scrollIntoView({block:'start',behavior:'instant'});
 }
 const names = ['回到封面','在线画室','画风画廊','模型对比','风格迁移','画室幕后','失败案例','创作后记','作品出处'];
-const titles = ['','画一张自己的作品','同一张脸，十六种画法','这三幅画，你会留下哪一幅？','一张脸怎么变成水彩画？','从本机到浏览器','有些画，哪里不对？','画到最后，我想留下什么？','画风从哪里来？'];
+const titles = ['','画一张自己的作品','同一张脸，十六种画法','你会留下哪一幅？','照片如何变成水彩画？','从本机到浏览器','有些画，哪里不对？','我想留下什么？','画风从哪里来？'];
 function picker(label,items) {
   return `<div class="p-switch" role="group" aria-label="${label}">${tabs(items)}</div>`;
 }
@@ -62,17 +62,16 @@ export function paintingChapter(root, galleryFeature) {
   root.innerHTML = `
     <section class="p-intro p-part" tabindex="-1">
       <div class="p-copy">
-        <div class="p-kicker">CH. 06　 /　夏杨阳的画室</div>
+        <div class="p-kicker">夏杨阳的画室　 /　神经风格迁移</div>
         <h1 class="project-title" tabindex="-1">AI 绘画大师</h1>
         <svg class="p-stroke" viewBox="0 0 290 18" aria-hidden="true"><path d="M1 13Q89 -2 261 5L241 6L290 9Q115 7 15 17L29 14Z"/><path d="M78 15Q178 6 278 12" fill="none" stroke="currentColor"/></svg>
         <p class="p-lead">换一种笔触，还能认出同一张脸吗？</p>
         <div class="p-swatches" role="group" aria-label="切换封面画风"></div>
-        <div class="p-actions p-links"><button class="p-main p-start" data-jump="2">逛展 · 探索原理 →</button><button data-jump="1">创作 · 画一张</button></div>
-        <small>神经风格迁移　 /　16 种画风</small>
+        <div class="p-actions p-links"><button class="p-main p-start" data-jump="2">开始看展 <span aria-hidden="true">→</span></button><button data-jump="1">自己画一张</button></div>
       </div>
       <figure class="p-cover"></figure>
     </section>
-    <div class="p-trail"><button data-night aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="23" height="23" stroke="currentColor" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 16.1A9 9 0 0 1 8 3.2 9 9 0 1 0 19 16.1ZM16 1v10M11 6h10M21 11v4m-2-2h4"/></svg>画廊夜游</button><span class="tour-label">16 种画风　 /　 3 个模型　 /　 60 组实测</span><button data-play>看局部，猜画风　→</button></div>
+    <div class="p-trail"><button data-night aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="23" height="23" stroke="currentColor" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 16.1A9 9 0 0 1 8 3.2 9 9 0 1 0 19 16.1ZM16 1v10M11 6h10M21 11v4m-2-2h4"/></svg>画廊夜游</button><span class="tour-line" aria-hidden="true"></span><button data-play>猜画风 →</button></div>
     <div class="p-route">
       <button data-index-open aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h14M2 9h14M2 14h14"/></svg>目录</button>
       <span class="p-location"></span>
@@ -82,7 +81,7 @@ export function paintingChapter(root, galleryFeature) {
         <nav class="p-nav" aria-label="本章导航">${route.map((i,k)=>`<button data-jump="${i}"><small>${k?'0'+k:'↩'}</small>${names[i]}</button>`).join('')}</nav>
       </dialog>
     </div>
-    ${section(1,'<p>照片只在你的浏览器内处理。</p><div id="p-live"></div>')}
+    ${section(1,'<p>照片仅在本机处理，不上传。</p><div id="p-live"></div>')}
     ${section(2,`${picker('看画方式',['两幅对照','看局部猜画风'])}
       <div class="p-pair"><div class="p-gallery"></div>
         <dialog class="p-style-book p-popup" aria-label="选择画风">
@@ -272,8 +271,8 @@ function gallery(root,create,filters,observations) {
     root.closest('.paint').style.setProperty('--selected-art',`url("./assets/studio/thumb-${s.id}.webp")`);
     choose.innerHTML=`<span>${s.label}</span> 换画风　⌄`;
     info.innerHTML=(s.group===5 ? '' : picture(asset('ref-'+s.id),'参考画 · '+s.source))+
-      `<div><strong>${s.label}　/　${s.model}</strong><button data-night-art="${s.id}" aria-haspopup="dialog">夜游看画 ↗</button>
-      <p class="p-look">${s.observation}</p><p>${s.group===5?'单图输入，画风由专用模型决定。':'参考画　'}${link(s.source,s.url)}</p>${s.model==="StyleID"?"<small>这里是本机 StyleID 作品。在线绘画用 AdaIN，笔触会不同。</small>":""}</div>`+
+      `<div><strong>${s.label}　/　${s.model}</strong><button data-night-art="${s.id}" aria-haspopup="dialog">夜游 ↗</button>
+      <p class="p-look">${s.observation}</p><p>${s.group===5?'':'参考画　'}${link(s.source,s.url)}</p>${s.model==="StyleID"?"<small>在线画室使用 AdaIN，笔触会有差异。</small>":""}</div>`+
       picture(s.image,'放大作品 · '+s.label);
   }
   function move(step) {

@@ -12,7 +12,7 @@ export function mountStudio(root, original, presets) {
         <div class="studio-head"><button data-open-book aria-haspopup="dialog">我的收藏</button><button data-screen title="快捷键 F">全屏画室</button></div>
         <div class="p-files">
           <label class="p-drop"><input type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择照片">
-            <strong>＋ 选择或拖入原图</strong><small>JPG / PNG / WebP · 32 MB 内</small>
+            <strong>＋ 选择或拖入照片</strong><small>JPG · PNG · WebP / 32 MB</small>
           </label>
           <button data-example>用示例图</button>
         </div>
@@ -39,11 +39,11 @@ export function mountStudio(root, original, presets) {
               <label><output data-weights></output><input type="range" aria-label="第二种画风占比" value="50" min="0" max="100" step="5"></label>
             </div>
             <label>特征强度 <output data-alpha></output><input aria-label="特征强度" type="range" min="0" max="100" value="100" step="5"></label>
-            <small>调整后重新生成。0% 只重建内容，100% 完整迁移。双画风仅限 AdaIN。</small>
+            <small>0% 重建原图，100% 完整迁移。调整后需重新生成。</small>
           </div>
         </div>
         <label class="quality">推理长边<select aria-label="推理长边"><option value="0">自动</option><option>224</option><option>384</option><option>512</option></select></label>
-        <small>单位为像素，资源不足时降到 224。AdaIN 不放大小图。</small>
+        <small>内存不足时降至 224 px。AdaIN 不放大小图。</small>
         </details>
         <button class="p-main" data-run disabled>生成画作</button>
         <p role="status"></p>
@@ -156,6 +156,7 @@ export function mountStudio(root, original, presets) {
   }
   function reset() {
     sequence++;
+    run.removeAttribute('aria-busy');
     active?.cancel();
     painting = null;
     result.getAnimations().forEach(a=>a.cancel());
@@ -316,6 +317,8 @@ export function mountStudio(root, original, presets) {
     reset();
     const id = sequence;
     run.disabled = true;
+    run.setAttribute('aria-busy','true');
+    run.textContent='绘制中…';
     message.textContent = '正在加载运行库和' + selected.textContent + '模型…';
     const wanted=Number(quality.value)||(matchMedia('(max-width: 768px), (pointer: coarse)').matches ? 384 : 512);
     for (const size of new Set([wanted,224])) {
@@ -328,15 +331,16 @@ export function mountStudio(root, original, presets) {
         result.hidden = $('[data-result]').hidden = false;
         mix();
         divide();
-        $('[data-dim]').textContent = originalSize + ' · 推理 ' + w + ' × ' + h + ' · 导出 ' + base.width + ' × ' + base.height;
+        const dimensions=originalSize + ' · 推理 ' + w + ' × ' + h + ' · 导出 ' + base.width + ' × ' + base.height;
+        $('[data-dim]').textContent = '成品 '+base.width+' × '+base.height;
         if(root.getClientRects().length && frame.getBoundingClientRect().bottom<90)frame.scrollIntoView({block:'center'});
-        message.textContent = recipe() + ' · ' + selected.dataset.model + ' 已生成，推理 ' + (ms/1000).toFixed(2) + ' 秒。' +
+        message.textContent = selected.dataset.model + ' · 推理 ' + (ms/1000).toFixed(2) + ' 秒。' +
           (size === 224 ? '已使用轻量尺寸。' : '') + '';
         run.textContent = '重新生成';
         entry.textContent='明信片 · 报告 · 收藏';
         $('[data-save]').after(entry);
         book.generated({maps,ms,title:recipe(),model:selected.dataset.model,
-          dim:$('[data-dim]').textContent+' · 目标长边 '+wanted+' px'+(wanted!==size?'（已降至 224）':''),
+          dim:dimensions+' · 目标长边 '+wanted+' px'+(wanted!==size?'（已降至 224）':''),
           date:new Date().toLocaleString('zh-CN'),reason:'原图分析（亮度、色彩与纹理） · '+suggestion[1]});
         if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
           // A visual reveal only. No intermediate inference steps are simulated.
@@ -351,10 +355,14 @@ export function mountStudio(root, original, presets) {
         break;
       } catch {
         if (id !== sequence) return;
-        message.textContent = size === 224 ? '生成失败，请检查网络或改用新版浏览器重试。下方画廊仍可浏览。' : '正在尝试轻量尺寸…';
+        message.textContent = size === 224 ? '生成失败，请检查网络后重试。' : '正在尝试轻量尺寸…';
       }
     }
-    if (id === sequence) run.disabled = false;
+    if (id === sequence) {
+      run.disabled = false;
+      run.removeAttribute('aria-busy');
+      if(!painting)run.textContent='重新尝试';
+    }
   };
   load();
 }
