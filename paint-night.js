@@ -31,7 +31,7 @@ const pad=n=>String(n).padStart(2,'0');
 const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
 // The original and each stylized image have the same aspect ratio.
-export function nightGallery(host,styles,original,exit){
+export function nightGallery(host,styles,original,exit,startId){
   const shell=host.attachShadow({mode:'open'});
   const order=[4,0,14,1,5,2,8,11,3,9,13,10,6,12,7,15];
   const collection=order.map(i=>styles[i]);
@@ -336,6 +336,6 @@ footer .round{width:40px;height:40px}
     });
   };
   art.focus({preventScroll:true});
-  select(0);
+  select(Math.max(0,collection.findIndex(s=>s.id===startId)));
   return ()=>{clearTimeout(timer);serial++;sizeObserver.disconnect();};
 }

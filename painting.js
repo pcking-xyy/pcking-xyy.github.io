@@ -1,6 +1,6 @@
 import { cover, challenge } from './paint-explore.js?v=2';
 import { scenes, dataset, evidence, featureViewer } from './paint-research.js?v=2';
-import { guide, route } from './paint-guide.js?v=2';
+import { guide, route } from './paint-guide.js?v=3';
 import { mountStudio } from './paint-studio.js?v=20';
 
 const asset = key => './assets/studio/' + key + '.webp';
@@ -76,7 +76,7 @@ export function paintingChapter(root, galleryFeature) {
     <div class="p-route">
       <button data-index-open aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h14M2 9h14M2 14h14"/></svg>目录</button>
       <span class="p-location"></span>
-      <div class="p-route-keys"><button data-before aria-label="上一幕">←</button><button data-after>下一幕 →</button></div>
+      <div class="p-route-keys"><button data-light></button><button data-before aria-label="上一幕">←</button><button data-after>下一幕 →</button></div>
       <dialog class="p-index p-popup" aria-label="导览目录">
         <header><h2>AI 绘画大师</h2><button data-dismiss>关闭 ×</button></header>
         <nav class="p-nav" aria-label="本章导航">${route.map((i,k)=>`<button data-jump="${i}"><small>${k?'0'+k:'↩'}</small>${names[i]}</button>`).join('')}</nav>
@@ -108,8 +108,8 @@ export function paintingChapter(root, galleryFeature) {
   const galleryMenu=parts[2].querySelector('.p-switch');
   switchViews(galleryMenu,[$('.p-pair'),$('.p-quiz')]);
   $('.p-start').addEventListener('click',()=>galleryMenu.firstElementChild.click());
-  const night=$('[data-night]');
-  night.onclick=async()=>{
+  $('[data-night]').onclick=e=>startNight(e.currentTarget);
+  async function startNight(night,startId){
     night.disabled=true;
     const dialog=document.createElement('dialog');
     dialog.setAttribute('aria-label','画廊夜游');
@@ -117,11 +117,11 @@ export function paintingChapter(root, galleryFeature) {
     const host=document.createElement('div');
     dialog.append(host);
     try {
-      const {nightGallery}=await import('./paint-night.js?v=1');
-      if(root.hidden || $('.p-intro').hidden)return;
+      const {nightGallery}=await import('./paint-night.js?v=2');
+      if(root.hidden || !night.getClientRects().length)return;
       root.append(dialog);
       dialog.showModal();
-      const dispose=nightGallery(host,styles,original,()=>dialog.close());
+      const dispose=nightGallery(host,styles,original,()=>dialog.close(),startId);
       dialog.onclose=()=>{
         dispose();
         dialog.remove();
@@ -130,9 +130,9 @@ export function paintingChapter(root, galleryFeature) {
     } catch(error) {
       dialog.remove();
       console.error(error);
-      const label=night.lastChild;
+      const label=night.lastChild, previous=label.textContent;
       label.textContent='加载失败，点击重试';
-      setTimeout(()=>label.textContent='画廊夜游',3000);
+      setTimeout(()=>label.textContent=previous,3000);
     } finally {night.disabled=false;}
   };
   $('.p-trail [data-jump="3"]').addEventListener('click',()=>parts[3].querySelector('.p-switch').lastElementChild.click());
@@ -159,6 +159,10 @@ export function paintingChapter(root, galleryFeature) {
   },true);
   mountStudio($('#p-live'), original, styles);
   gallery($('.p-gallery'),galleryFeature,$('.p-filters'),$('.p-observations'));
+  $('.p-info').addEventListener('click',e=>{
+    const btn=e.target.closest('[data-night-art]');
+    if(btn)startNight(btn,btn.dataset.nightArt);
+  });
   cover($('.p-intro'),styles,original);
   $('[data-play]').onclick=()=>{open(2);galleryMenu.lastElementChild.click();};
   const back=document.createElement('button');
@@ -266,9 +270,10 @@ function gallery(root,create,filters,observations) {
   function show(i) {
     current=i;
     const s=styles[i];
+    root.closest('.paint').style.setProperty('--selected-art',`url("./assets/studio/thumb-${s.id}.webp")`);
     choose.innerHTML=`<span>${s.label}</span> 换画风　⌄`;
     info.innerHTML=(s.group===5 ? '' : picture(asset('ref-'+s.id),'参考画 · '+s.source))+
-      `<div><strong>${s.label}　/　${s.model}</strong>
+      `<div><strong>${s.label}　/　${s.model}</strong><button data-night-art="${s.id}" aria-haspopup="dialog">夜游看画 ↗</button>
       <p class="p-look">${s.observation}</p><p>${s.group===5?'单图输入，画风由专用模型决定。':'参考画　'}${link(s.source,s.url)}</p>${s.model==="StyleID"?"<small>这里是本机 StyleID 作品。在线绘画用 AdaIN，笔触会不同。</small>":""}</div>`+
       picture(s.image,'放大作品 · '+s.label);
   }

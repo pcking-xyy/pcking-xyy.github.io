@@ -18,6 +18,15 @@ export function guide(root,parts,names) {
   const status=find('.p-location');
   find('[data-index-open]').onclick=()=>directory.showModal();
   const notes=find('.p-notes');
+  const light=find('[data-light]');
+  function theme(day){
+    root.classList.toggle('after-dark',!day);
+    light.textContent=day?'☾ 夜色':'☼ 浅色';
+    light.setAttribute('aria-label',day?'切换至夜色':'切换至浅色');
+  }
+  theme(false);
+  light.onclick=()=>theme(root.classList.contains('after-dark'));
+  const backdrops=['','water-lilies','','paper-cut','watercolor','ink-landscape','mosaic','starry-night','great-wave'];
   let index=0;
   function open(id,focus=true) {
     const n=route.indexOf(id);
@@ -34,6 +43,7 @@ export function guide(root,parts,names) {
       else btn.removeAttribute('aria-current');
     }
     if(id){
+      root.style.setProperty('--backdrop',id===2?'var(--selected-art)':`url("./assets/studio/thumb-${backdrops[id]}.webp")`);
       const after=route[n+1]??0;
       status.innerHTML=`<b>0${n}</b> / 08　 ${names[id]}`;
       find('.p-route').style.setProperty('--read',n*100/(route.length-1)+'%');
