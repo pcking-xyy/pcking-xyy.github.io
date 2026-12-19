@@ -22,9 +22,9 @@
 .chapter-visual-verdict{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:13px 0 0;color:#5e4a57}
 .chapter-visual-verdict strong{font-size:17px;color:#553549}
 
-.theme-painting{--accent:#465975;--wash:#eaf0f7;--tint:#becce0}
-.theme-painting .cover-art{overflow:hidden}
-.theme-painting .cover-art img{width:100%;height:100%;min-height:0;object-fit:cover;object-position:46% center}
+.theme-sweep{--accent:#10594d;--wash:#e3f4e8;--tint:#96c8b3}
+.theme-sweep .cover-art{overflow:hidden}
+.theme-sweep .cover-art img{width:100%;height:100%;min-height:0;object-fit:cover;object-position:46% center}
 .painting-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .painting-comparison figure{min-width:0}
 .painting-comparison figcaption{font-size:13px;font-weight:650;color:var(--accent);margin-bottom:5px}

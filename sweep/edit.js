@@ -1,0 +1,312 @@
+let undoStack = [],
+  temp,
+  drag,
+  threshold = 0.54;
+function snapshot() {
+  return JSON.stringify(m);
+}
+function saveEdit() {
+  undoStack.push(snapshot());
+  if (undoStack.length > 30) undoStack.shift();
+}
+function commit() {
+  cancel();
+  source = -1;
+  seeds = [];
+  g = raster(m);
+  editor();
+  rebuild();
+  msg(g.total ? "" : "充电座位置不可通行，请将它拖到空旷处。");
+}
+function editor() {
+  $("panel").innerHTML =
+    (src ? reviewControls() : connectivity()) +
+    '<div class="row spread"><h2>家具与障碍物</h2>' +
+    btn("撤销", "undo()", "link") +
+    '</div><p>点击添加，再拖动到指定位置。点击地图中的物品可调整大小。</p><div class="row" id="tools">' +
+    Object.keys(sizes)
+      .filter((k) => k !== "充电座")
+      .map((k) => btn(k, "addObject('" + k + "')"))
+      .join("") +
+    "</div><hr>" +
+    btn("选中充电座", "selectDock()") +
+    (sel
+      ? "<h3>" +
+        sel.k +
+        "</h3>" +
+        (sel.guess
+          ? '<select aria-label="修正家具类型" onchange="changeGuess(this.value)">' +
+            Object.keys(sizes)
+              .filter((s) => s !== "充电座" && s !== "墙体")
+              .map(
+                (k) =>
+                  "<option " +
+                  (sel.k === k ? "selected" : "") +
+                  ">" +
+                  k +
+                  "</option>",
+              )
+              .join("") +
+            "</select>"
+          : "") +
+        (sel.k !== "充电座"
+          ? '<div class="row">宽 <input type="number" min="1" max="' +
+            m.W +
+            '" value="' +
+            sel.w +
+            '" onchange="resizeObj(0,+this.value)">深 <input type="number" min="1" max="' +
+            m.H +
+            '" value="' +
+            sel.h +
+            '" onchange="resizeObj(1,+this.value)"></div><p>' +
+            num(sel.w * m.unit) +
+            " × " +
+            num(sel.h * m.unit) +
+            ' 米</p><div class="row">' +
+            btn("旋转", "turnObj()") +
+            btn("删除", "delObj()") +
+            (sel.k === "墙体" &&
+            Math.max(sel.w, sel.h) > Math.ceil(0.8 / m.unit) + 1
+              ? btn("中间开门", "door()")
+              : "") +
+            "</div>" +
+            (["床", "沙发", "椅子", "餐桌", "书桌", "茶几"].includes(sel.k)
+              ? '<label><input type="checkbox" ' +
+                (sel.under ? "checked" : "") +
+                ' onchange="saveEdit();sel.under=this.checked;commit()">底部可通过，仅避开四脚</label>'
+              : "")
+          : "<p>请将起点放在空地上。</p>")
+      : "") +
+    '<hr><label>图纸全宽（米） <input type="number" step=".1" value="' +
+    (m.W * m.unit).toFixed(2) +
+    '" onchange="calibrate(+this.value)"></label><p>每格 ' +
+    (100 * m.unit).toFixed(1) +
+    " cm · 粉色为不可清扫区域</p>" +
+    (src
+      ? '<label>墙线灵敏度 <input type="range" min="5" max="95" value="' +
+        (100 - threshold) +
+        '" onchange="rescan(this)"></label><p>重新识别会还原手动修改。请核实全宽并封闭外墙。</p>'
+      : "") +
+    btn("确认户型，开始体验", "confirmMap()", "green wide");
+}
+function confirmMap() {
+  measure = null;
+  erase = false;
+  if (g.total) tab(0);
+  else msg("请移动充电座");
+}
+function door() {
+  const { x, y, w, h } = sel;
+  saveEdit();
+  m.a.splice(m.a.indexOf(sel), 1);
+  let n = Math.floor((Math.max(w, h) - Math.ceil(0.8 / m.unit)) / 2);
+  if (n > 0) {
+    if (w >= h)
+      m.a.push(item("墙体", x, y, n, h), item("墙体", x + w - n, y, n, h));
+    else m.a.push(item("墙体", x, y, w, n), item("墙体", x, y + h - n, w, n));
+  }
+  sel = null;
+  commit();
+}
+function selectDock() {
+  sel = m.a.find((o) => o.k === "充电座");
+  editor();
+  paint();
+}
+function undo() {
+  if (!undoStack.length) return;
+  m = JSON.parse(undoStack.pop());
+  sel = null;
+  commit();
+}
+function clamp(o) {
+  o.w = Math.min(m.W, Math.max(1, Math.round(o.w)));
+  o.h = Math.min(m.H, Math.max(1, Math.round(o.h)));
+  o.x = Math.min(m.W - o.w, Math.max(0, Math.round(o.x)));
+  o.y = Math.min(m.H - o.h, Math.max(0, Math.round(o.y)));
+}
+function addObject(k) {
+  saveEdit();
+  sel = item(k, Math.floor(m.W * 0.4), Math.floor(m.H * 0.5));
+  clamp(sel);
+  m.a.push(sel);
+  commit();
+}
+function resizeObj(i, x) {
+  saveEdit();
+  sel[i ? "h" : "w"] = x;
+  clamp(sel);
+  commit();
+}
+function delObj() {
+  saveEdit();
+  m.a.splice(m.a.indexOf(sel), 1);
+  sel = null;
+  commit();
+}
+function turnObj() {
+  saveEdit();
+  let { w, h } = sel;
+  sel.x += (w - h) / 2;
+  sel.y += (h - w) / 2;
+  sel.w = h;
+  sel.h = w;
+  sel.angle = (sel.angle + 90) % 360;
+  clamp(sel);
+  commit();
+}
+function calibrate(w) {
+  if (!Number.isFinite(w) || w / m.W < 0.07 || w / m.W > 0.17) {
+    editor();
+    return msg(
+      "当前网格允许的全宽为 " +
+        num(0.07 * m.W) +
+        " 到 " +
+        num(0.17 * m.W) +
+        " 米，请裁剪或调整图纸。",
+    );
+  }
+  saveEdit();
+  m.unit = w / m.W;
+  m.calibrated = true;
+  commit();
+}
+function bindCanvas() {
+  const cv = $("c" + chosen);
+  function point(e) {
+    let b = cv.getBoundingClientRect();
+    return [
+      ((e.clientX - b.left) / b.width) * m.W,
+      ((e.clientY - b.top) / b.height) * m.H,
+    ];
+  }
+  cv.onpointerdown = (e) => {
+    let [x, y] = point(e);
+    if (measure) return measurePoint(x, y);
+    if (erase) return cut(x, y);
+    sel = m.a
+      .slice()
+      .reverse()
+      .find((o) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h);
+    if (sel) {
+      drag = { x: x - sel.x, y: y - sel.y, old: snapshot() };
+      cv.setPointerCapture(e.pointerId);
+    }
+    editor();
+    paint();
+  };
+  cv.onpointermove = (e) => {
+    if (!drag || !sel) return;
+    let [x, y] = point(e);
+    sel.x = x - drag.x;
+    sel.y = y - drag.y;
+    clamp(sel);
+    g = raster(m);
+    paint();
+  };
+  cv.onpointerup = cv.onpointercancel = () => {
+    if (drag && drag.old !== snapshot()) {
+      undoStack.push(drag.old);
+      commit();
+    }
+    drag = null;
+  };
+}
+function recognize() {
+  if (!src) return;
+  let c = document.createElement("canvas"),
+    w = (c.width = Math.round(
+      (112 * src.width) / Math.max(src.width, src.height),
+    )),
+    h = (c.height = Math.round(
+      (112 * src.height) / Math.max(src.width, src.height),
+    ));
+  let ctx = c.getContext("2d");
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(src, 0, 0, w, h);
+  let pix = ctx.getImageData(0, 0, w, h).data,
+    mask = new Uint8Array(w * h),
+    v = mask.map(
+      (_, i) =>
+        0.299 * pix[i * 4] + 0.587 * pix[i * 4 + 1] + 0.114 * pix[i * 4 + 2],
+    );
+  // The fallback classifier expects dark strokes on a light background.
+  if(v.reduce((n,x)=>n+(x<100),0)>w*h*.62){
+    for(let i=0;i<v.length;i++)v[i]=255-Math.min(255,Math.max(0,(v[i]-20)*2));
+  }
+  for (let i = 0; i < v.length; i++) {
+    let x = i % w,
+      y = (i / w) | 0,
+      dx = 0,
+      dy = 0,
+      s = 0;
+    for (let j = -8; j <= 8; j++) {
+      if (x + j >= 0 && x + j < w && v[i + j] < 135) dx++;
+      if (v[i + j * w] < 135) dy++;
+    }
+    for (let a = -1; a <= 1; a++)
+      for (let b = -1; b <= 1; b++) if (v[i + a * w + b] < 135) s++;
+    let f = [v[i], dx, dy, s],
+      node = model;
+    while (Array.isArray(node)) node = node[f[node[0]] <= node[1] ? 2 : 3];
+    mask[i] = node >= threshold ? 1 : 0;
+  }
+  let a = [];
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; ) {
+      if (!mask[x + y * w]) {
+        x++;
+        continue;
+      }
+      let z = x;
+      while (x < w && mask[x + y * w]) x++;
+      let above = a.find((o) => o.x === z && o.w === x - z && o.y + o.h === y);
+      if (above) above.h++;
+      else a.push(item("墙体", z, y, x - z, 1));
+    }
+  m = { W: w, H: h, n: -1, unit: 0.125, a, labels: [] };
+  let dock = item("充电座", Math.floor(w / 2), Math.floor(h / 2));
+  m.a.push(dock);
+  let { valid } = raster(m),
+    best = Infinity;
+  valid.forEach((yes, i) => {
+    let x = i % w,
+      y = (i / w) | 0,
+      d = Math.hypot(x - w / 2, y - h / 2);
+    if (yes && d < best) {
+      best = d;
+      dock.x = x - 1;
+      dock.y = y - 1;
+    }
+  });
+  undoStack = [];
+  reset();
+  tab(1);
+  msg("已识别墙线候选。请检查外墙、门洞和比例，补放家具。");
+}
+$("file").onchange = async (e) => {
+  let f = e.target.files[0];
+  if (!f) return;
+  if(document.body.classList.contains("cover")) tab(0);
+  e.target.value = "";
+  if(undoStack.length && !confirm("成功导入后将替换当前编辑。继续吗？"))return;
+  if($("loadingPlan").open)cancelImport();
+  const ticket=++importVersion;
+  playing=false;
+  if(!page)controls();
+  $("loadingPlan").showModal();
+  try {
+    const im=await createImageBitmap(f);
+    if(ticket!==importVersion){im.close();return;}
+    if(Math.min(im.width,im.height)/Math.max(im.width,im.height)<.25){
+      im.close();
+      throw Error();
+    }
+    parseImage(im);
+  } catch {
+    if(ticket!==importVersion)return;
+    cancelImport();
+    msg("无法读取图纸，原户型已保留。请选用宽高比在 1:4 到 4:1 之间的 PNG 或 JPEG。");
+  }
+};

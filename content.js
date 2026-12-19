@@ -2,7 +2,7 @@
 export const content = {
   name: '夏杨阳', email: '2341501016@stu.suda.edu.cn',
   title: '夏杨阳 · 项目书架',
-  description: '夏杨阳的项目书架。翻阅烟火识别、乐泊停车客服、狼人杀智能主持、石拱桥可视化、XOR 反向传播复现与 AI 绘画大师，查看演示、协作过程和成果。',
+  description: '夏杨阳的项目书架。翻阅烟火识别、乐泊停车客服、狼人杀智能主持、石拱桥可视化、XOR 反向传播复现与 扫扫我家，查看演示、协作过程和成果。',
   hero: {eyebrow: '个人作品集 · AGENT 实践', heading: ['与 AI 协作，', '把想法做成作品。'], introduction: '我是夏杨阳，关注计算机视觉、大模型应用与数据可视化。这里记录我与 AI 一起，将想法逐步实现的过程。', note: '以问题为起点，在实践中迭代。'},
   projectsHeading: '作品，让想法有迹可循。', projectsIntroduction: '从视觉识别、客服模型到数据表达与模型基础，记录每个项目的目标、Agent 协作与阶段成果。',
   contactHeading: '聊聊你的下一个想法。', contactText: '关于项目、AI 协作，或一个正在萌芽的想法，欢迎来信。',
@@ -95,8 +95,8 @@ export const content = {
         {title:'梯度核验',text:'在初始权重处，用链式法则手算 ∂L/∂W、∂L/∂b_h、∂L/∂v、∂L/∂b_o，再与两套框架的自动求导结果逐项比较：最大差值 1.4×10⁻¹⁷，属于双精度浮点的舍入范围。框架给出的梯度就是链式法则的结果，并不是黑箱。'},
         {title:'观察与结论',items:['隐藏单元分工：训练后 h₁ 只在输入 (1,0) 时接近 1，h₂ 只在 (0,1) 时接近 1，其余情况接近 0；输出层把这两个中间特征合并，XOR 就变成了可线性分开的问题。','300 轮时损失 0.028、概率约 0.97 与 0.03，已经能正确分类，但还没有完全收敛，继续训练损失仍会下降。','两个框架的差异来自浮点运算次序，不是算法差异；同一套数学在两个框架下给出同一条曲线。']},
         {title:'实践思考',text:'反向传播负责算梯度，Adam 负责决定沿梯度走多远。把两件事分开看，调整学习率、判断收敛和排查问题时都更有依据；手算一次梯度之后，代码里的 backward() 也不再是黑箱。'}]},
-    {id:'ai-painting-master',visual:'painting',coverImage:'./assets/painting-cover.webp',previewTitle:'AI 绘画大师',previewTag:'同一张原图的风格迁移',category:'图像生成',title:'AI 绘画大师',agent:'Codex',
-      technologies:['AdaIN','StyleID','StyleGallery','Fast Neural Style','ONNX','PyTorch','Flask'],
+    {id:'sweep',href:'./sweep/',visual:'sweep',coverImage:'./assets/sweep-cover.svg',previewTitle:'扫扫我家',previewTag:'找出清洁死角',category:'机器人仿真',title:'扫扫我家',agent:'Codex',
+      technologies:['路径规划','户型识别','ONNX Runtime','Canvas'],
     },
   ],
 };

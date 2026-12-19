@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>扫扫我家 · 清扫仿真实验室</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body class="cover">
+    <header>
+      <div class="bar">
+        <button class="brand" onclick="showHome()" aria-label="扫扫我家首页">
+          <svg width="38" height="38" viewBox="0 0 40 40">
+            <rect width="40" height="40" rx="12" fill="#147a60" />
+            <path
+              d="M8 19L20 9L32 19M11 18V29H29V18"
+              fill="none"
+              stroke="white"
+              stroke-width="2.6"
+              stroke-linejoin="round"
+            />
+            <circle cx="20" cy="23" r="4.6" fill="#b9efac" />
+            <circle cx="20" cy="22" r="1.5" fill="#147a60" /></svg
+          >扫扫我家
+        </button>
+        <nav>
+          <button id="homeTab" onclick="showHome()">首页</button>
+          <button onclick="tab(0)">清扫仿真</button
+          ><button onclick="tab(1)">户型编辑</button
+          ><button onclick="tab(2)">成绩对比</button>
+        </nav>
+        <div class="row utilities">
+          <button id="challengeOpen" onclick="openChallenge()">挪一挪挑战 <span>↗</span></button>
+          <button class="outline" onclick="help.showModal()">ⓘ　实验说明</button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section id="welcome">
+        <div class="hero">
+          <div class="intro">
+            <div class="eyebrow"><i></i> 扫地机器人 · 互动仿真实验室</div>
+            <h1>你家有哪些角落<br><em>机器人扫不到？</em></h1>
+            <p>上传户型图，看机器人绕过桌椅、穿过房门。<br>换条路线，或挪一件家具，看看能多扫多少。</p>
+            <div class="row launch">
+              <button class="green" onclick="$('file').click()"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>导入我的户型</button>
+              <button id="launch" onclick="tab(0)">用样板房体验　→</button>
+            </div>
+            <small class="privacy">PNG / JPG　·　图纸仅在本机处理</small>
+          </div>
+          <div class="demo">
+            <div class="row spread demoTop">
+              <strong><i></i> <span id="demoName">晴川 · 两室一厅</span></strong>
+              <span id="demoMode">弓字形覆盖 · 9×</span>
+            </div>
+            <canvas id="demoMap" aria-label="样板房清扫路线演示"></canvas>
+            <div class="demoBar">
+              <button id="demoPlay" aria-label="暂停演示" onclick="toggleDemo()">Ⅱ</button>
+              <div><small>清扫覆盖率</small><b id="demoPercent">计算中</b></div>
+              <div class="meter"><i id="demoFill"></i></div>
+              <span id="demoTime">00:00</span>
+            </div>
+          </div>
+        </div>
+        <div class="row spread shelf"><h2>挑一套户型，试扫一下</h2><small>点击户型进入仿真</small></div>
+        <div id="samples"></div>
+      </section>
+      <section class="top">
+        <div>
+          <h1 id="title"></h1>
+          <div id="subtitle"></div>
+        </div>
+        <div class="row">
+          <select aria-label="选择户型" id="house"></select
+          ><button onclick="file.click()" class="green">↑　导入户型图</button
+          ><input type="file" accept="image/jpeg,image/png" id="file" hidden />
+        </div>
+      </section>
+      <div id="notice" role="status"></div>
+      <section id="workspace">
+        <div class="card stage">
+          <div class="row spread">
+            <h2 id="mapTitle"></h2>
+            <div id="layers" class="tabs">
+              <button onclick="layer(0)">路径</button
+              ><button onclick="layer(1)">热力图</button><button onclick="layer(2)">感知</button>
+            </div>
+          </div>
+          <div id="maps"></div>
+          <div class="legend" id="legend"></div>
+          <div id="transport">
+            <div class="row spread sensor"><small id="sensorInfo"></small><button id="box" onclick="placeBox()">前方放纸箱</button></div>
+            <div class="row">
+              <button id="play" class="green" onclick="toggle()">▶</button
+              ><button title="回到起点" onclick="rewind()">↺</button
+              ><span id="clock"></span
+              ><input
+                aria-label="回放时间"
+                type="range"
+                id="time"
+                value="0"
+                min="0"
+                max="3600"
+              /><select id="speed" aria-label="播放倍速">
+                <option>1×</option>
+                <option>10×</option>
+                <option selected>60×</option>
+                <option>120×</option>
+                <option>300×</option></select
+              ><button onclick="finish()">跳至结束</button>
+            </div>
+          </div>
+        </div>
+        <aside id="panel" class="card"></aside>
+      </section>
+      <section id="stats"></section>
+      <section id="report"></section>
+      <footer>
+        人工智能 · 第 34 章　 /　夏杨阳　<span>本机仿真　·　仅供教学</span>
+      </footer>
+    </main>
+    <dialog id="loadingPlan" aria-labelledby="loadingTitle">
+      <h2 id="loadingTitle">正在本机解析户型图</h2>
+      <p>首次使用需加载约 49 MB 模型。取消后保留当前户型。</p>
+      <progress aria-label="解析进度"></progress>
+      <button onclick="cancelImport()">取消导入</button>
+    </dialog>
+    <dialog id="challenge" aria-labelledby="quizTitle">
+      <div class="row spread quizHeader">
+        <div><small id="quizHouse"></small><h2 id="quizTitle">只挪一件，怎样能多扫一点？</h2></div>
+        <button aria-label="退出挑战" onclick="document.getElementById('challenge').close()">×</button>
+      </div>
+      <div class="quizLayout">
+        <div class="quizStage">
+          <div id="quizBoard"><canvas id="quizMap" aria-label="挑战户型和候选家具"></canvas></div>
+          <div id="quizLegend"></div>
+        </div>
+        <div id="quizSide">
+          <div id="quizStatus" role="status"></div>
+          <div id="quizChoices"></div>
+          <div id="quizActions"></div>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="help">
+      <button style="float: right" onclick="help.close()">关闭 ×</button>
+      <h2>实验说明</h2>
+      <p>
+        选择样板房或导入俯视平面图。在「户型编辑」中修正墙、家具和充电座。每轮同时计算三种算法，可随时换看或并排回放。
+      </p>
+      <h3>看见和扫过有什么区别？</h3>
+      <p>
+        首次探索使用受墙体遮挡的模拟射线，机器人知道自身位置。灰色是尚未观测的区域。熟悉后清扫可从完整图或之前的探索图出发，机器人只更新自己的副本。路线规划不共享其他机器人的发现。
+      </p>
+      <h3>怎么测试避障？</h3>
+      <p>切换到感知图，按 1× 或 10× 播放。点「前方放纸箱」，系统在当前选中算法的未来路线寻找空地，三台机器人同步重跑。红色纸箱存在 30 秒，感知或接触后避让，完全受阻时等待。临时障碍不写入下轮地图。改变机身直径会影响可达面积，请在同一组参数下比较成绩。</p>
+      <h3>怎样判定成绩？</h3>
+      <p>
+        以充电座出发可到达且刷头能扫到的格子为分母。重复率按刷头离开后再次扫过的格次计算。总分是覆盖率、100
+        −
+        重复率、剩余时间比例、剩余电量和返航得分的加权平均，未达门槛不入榜。调权不改变路线。
+      </p>
+      <p>
+        默认直径 35 cm，速度 0.3 m/s，90° 转弯耗时 0.65 秒，预算 60 分钟。每米
+        0.13、每次直角转向 0.045、每秒 0.006
+        个模拟电量百分点。刷头和通行边界按网格近似。没有真机标定。
+      </p>
+      <h3>识图范围与隐私</h3>
+      <p>
+        使用本机 ResNet34–UNet
+        提取墙体、门窗，再用几何规则推断房间和家具候选。图标和名称需核对。模型不可用时改用轻量决策树。仅适合等比例俯视图，斜墙和复杂配色可能误识别。文件仅在浏览器内处理，刷新即清空。
+      </p>
+      <a href="experiment.csv" download>下载样板房实验数据 ↗</a>　<a
+        href="report.html"
+        >查看研究报告 ↗</a
+      >
+    </dialog>
+    <script src="model.js"></script>
+    <script src="world.js"></script>
+    <script src="draw.js"></script>
+    <script src="health.js"></script>
+    <script src="app.js"></script>
+    <script src="parse.js"></script>
+    <script src="ruler.js"></script>
+    <script src="edit.js"></script>
+    <script src="challenge.js"></script>
+    <script src="home.js"></script>
+  </body>
+</html>

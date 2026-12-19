@@ -1,4 +1,4 @@
-import { content } from './content.js?v=20261214-paint1';
+import { content } from './content.js?v=sweep7';
 import { renderChapterVisual } from './chapter-visuals.js?v=20261118-reader';
 const $ = selector => document.querySelector(selector);
 const text = (selector, value) => { $(selector).textContent = value; };
@@ -18,7 +18,7 @@ const outcomes = {
   'werewolf':'让五人局的主持系统引导游戏、控制倒计时，并通过手势统计投票。',
   'stone-bridges':'把桥梁资料整理成四种图表，从年代、位置和结构三个角度比较石拱桥。',
   'xor-mlp':'在两个框架中复现 XOR 训练，四个样本全部判对，并用手算结果核验自动求导。',
-  'ai-painting-master':'看看同一张脸的 16 种画法，再用自己的照片混合画风、画出细节。'
+  'sweep':'上传自家户型，比较扫地机器人的清扫路线，挪一件家具看看能多扫多少。'
 };
 function poster(theme) {
   const etch = Array.from({length:13},(_,index) => '<path transform="translate(0 '+index*4+')" d="M-20 142Q45 143 78 116T225 84"/>').join('');
@@ -272,11 +272,10 @@ function renderProjects(projects) {
     article.hidden = true;
     const headingId = `project-heading-${index}`;
     article.setAttribute('aria-labelledby', headingId);
-    if (project.visual === 'painting') {
-      article.classList.add('paint');
-      article.innerHTML = '<h1 class="project-title" tabindex="-1">AI 绘画大师</h1><p role="status">正在打开作品…</p>';
-      article.removeAttribute('aria-labelledby');
-      article.setAttribute('aria-label', project.title);
+    if (project.href) {
+      article.append(element('a','project-title',project.title));
+      article.firstChild.href = project.href;
+      article.firstChild.id = headingId;
       fragment.append(article);
       return;
     }
@@ -424,7 +423,7 @@ function setupBookshelf(projects, chapters) {
   indexView.onclick = () => toggleIndex(true);
   projects.forEach((project, index) => {
     const row = element('a','entry theme-' + projectTheme(project));
-    row.href = '#' + project.id;
+    row.href = project.href || '#' + project.id;
     row.append(element('span','seq', volume(index+1)),element('strong','entry-title',project.title),element('span','entry-agent',project.agent),element('span','entry-note',outcomes[project.id] || project.outcome),element('span','entry-open','↗'));
     catalogue.append(row);
   });
@@ -468,7 +467,7 @@ function setupBookshelf(projects, chapters) {
       const tap = event.pointerType === 'touch' || event.pointerType === 'pen' ||
         (!event.pointerType && event.detail > 0 && touchInput);
       if (tap && index !== selected) select(index, true);
-      else location.hash = project.id;
+      else location.href = project.href || '#' + project.id;
     });
     button.addEventListener('keydown', event => {
       const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
@@ -515,7 +514,7 @@ function setupBookshelf(projects, chapters) {
       const index = books.indexOf(event.target.closest('.shelf-book'));
       if (event.type !== 'pointerup' || index < 0 || Math.hypot(dx, dy) > 9) return;
       suppressTap = true;
-      if (index === selected) location.hash = projects[index].id;
+      if (index === selected) location.href = projects[index].href || '#' + projects[index].id;
       else select(index, true);
       return;
     }
@@ -559,7 +558,7 @@ function setupBookshelf(projects, chapters) {
       text('#preview-agent', `协作 Agent · ${project.agent}`);
       text('#preview-result', outcomes[project.id] || project.outcome);
       text('#shelf-status', `已选中 ${project.title}，${counter(index)}`);
-      read.href = `#${project.id}`;
+      read.href = project.href || `#${project.id}`;
     }
     if (reveal && !shelf.hidden && !$('#shelf-layout').hidden) {
       if (scroll.scrollWidth > scroll.clientWidth) {
@@ -578,13 +577,14 @@ function setupBookshelf(projects, chapters) {
     const link = $(selector);
     link.hidden = !project;
     if (project) {
-      link.href = `#${project.id}`;
+      link.href = project.href || `#${project.id}`;
       link.textContent = `${label} · ${project.previewTitle || project.title}`;
     }
   }
   function route(fromHashChange = false) {
     const previous = selected;
     const hash = location.hash;
+    if (hash === '#ai-painting-master' || hash === '#sweep') return location.replace('./sweep/');
     const index = projects.findIndex(project => `#${project.id}` === hash);
     clearTimeout(hoverTimer);
     shelf.hidden = index >= 0;
@@ -605,18 +605,6 @@ function setupBookshelf(projects, chapters) {
       chapterLink('#chapter-prev', projects[index - 1], '← 上一章');
       chapterLink('#chapter-next', projects[index + 1], '下一章 →');
       const chapter = chapters[index];
-      if (chapter.classList.contains('paint') && !chapter.dataset.mounted) {
-        chapter.dataset.mounted = 'loading';
-        import('./painting.js?v=25').then(({ paintingChapter }) => {
-          paintingChapter(chapter, feature => renderFeature({feature}, index));
-          chapter.dataset.mounted = 'ready';
-          if (!chapter.hidden) chapter.querySelector('.project-title').focus({preventScroll:true});
-        }).catch(error => {
-          console.error(error);
-          chapter.innerHTML = '<h1 class="project-title" tabindex="-1">AI 绘画大师</h1><p>作品加载失败，请刷新页面重试。</p>';
-          delete chapter.dataset.mounted;
-        });
-      }
       chapter.querySelector('.project-title').focus({ preventScroll: true });
       window.scrollTo({top:0,behavior:'instant'});
     } else if (hash === '#projects') {
