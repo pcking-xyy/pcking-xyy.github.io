@@ -23,7 +23,7 @@ function editor() {
     (src ? reviewControls() : connectivity()) +
     '<div class="row spread"><h2>家具与障碍物</h2>' +
     btn("撤销", "undo()", "link") +
-    '</div><p>点击添加，再拖动到指定位置。点击地图中的物品可调整大小。</p><div class="row" id="tools">' +
+    '</div><p>点击添加，再拖动到指定位置。选中后按 Delete 删除，按 Ctrl + Z 撤销。</p><details><summary>编辑快捷键</summary><p>Delete / Backspace 删除 · R 旋转<br>Ctrl + D 复制 · Ctrl + Z 撤销<br>方向键移动一格 · Esc 取消选中<br>Mac 可用 ⌘ 代替 Ctrl。</p></details><div class="row" id="tools">' +
     Object.keys(sizes)
       .filter((k) => k !== "充电座")
       .map((k) => btn(k, "addObject('" + k + "')"))
@@ -138,6 +138,65 @@ function resizeObj(i, x) {
   clamp(sel);
   commit();
 }
+function copySelected() {
+  let best = Infinity, copy;
+  const objects = m.a.filter(o => o.k !== "地毯" || o === sel);
+  for (let y=0; y<=m.H-sel.h; y++) {
+    for (let x=0; x<=m.W-sel.w; x++) {
+      const dist = (x-sel.x)**2 + (y-sel.y)**2;
+      if (dist >= best || objects.some(o => x<o.x+o.w && x+sel.w>o.x &&
+          y<o.y+o.h && y+sel.h>o.y)) continue;
+      best = dist;
+      copy = {...sel,x,y};
+    }
+  }
+  if (!copy) return msg("没有足够的空地放置副本。");
+  delete copy.guess;
+  saveEdit();
+  m.a.push(copy);
+  sel = copy;
+  commit();
+}
+const arrows = {ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0]};
+document.addEventListener("keydown", e => {
+  if (page !== 1 || document.body.classList.contains("cover") || drag ||
+      document.querySelector("dialog[open]") || e.defaultPrevented || e.isComposing ||
+      e.altKey || e.shiftKey || e.target.isContentEditable ||
+      e.target.closest("input,textarea,select")) return;
+  const key = e.key.toLowerCase();
+  const modified = e.ctrlKey || e.metaKey;
+  if (!modified && key === "escape") {
+    sel = measure = null;
+    erase = false;
+    msg();
+    editor();
+    paint();
+    return;
+  }
+  if (measure || erase) return;
+  if (modified && key === "z") {
+    e.preventDefault();
+    if (!e.repeat) undo();
+    return;
+  }
+  if (!sel || !m.a.includes(sel)) return;
+  if (!modified && Object.hasOwn(arrows, e.key)) {
+    e.preventDefault();
+    const [dx,dy] = arrows[e.key];
+    const x = sel.x + dx, y = sel.y + dy;
+    if (x<0 || y<0 || x+sel.w>m.W || y+sel.h>m.H) return;
+    saveEdit();
+    sel.x=x;
+    sel.y=y;
+    commit();
+    return;
+  }
+  const action = modified ? (key === "d" && copySelected) :
+    key === "r" ? turnObj : (key === "delete" || key === "backspace") && delObj;
+  if (!action) return;
+  e.preventDefault();
+  if (!e.repeat && sel.k !== "充电座") action();
+});
 function delObj() {
   saveEdit();
   m.a.splice(m.a.indexOf(sel), 1);
