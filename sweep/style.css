@@ -680,3 +680,21 @@ body:not(.cover) #welcome,.cover main>:is(.top,#workspace,#stats,#report,#notice
 
 #mapTitle,#saveHint {overflow-wrap:anywhere}
 .top #house {max-width:min(240px,80vw)}
+
+.fitLink {color:#095f4c;background:#dcf3e5;border-color:#9ecfba;font-weight:700}
+#fit {width:min(960px,96vw);max-width:none;max-height:92dvh;overflow:auto}
+#fitProgress {width:100%;height:16px}
+#fitCards {display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#fitCards article {background:#eff7f2;padding:17px;border-radius:15px}
+#fitCards article+article {background:#eff4fb}
+#fitCards h3 {font-size:19px;margin:6px 0}
+#fitCards strong {display:inline-block;font-size:24px;color:#12634f;margin:10px 0 2px}
+#fitCards p {font-size:13px}
+#fitPrefs {margin:16px 0}
+#fitPrefs label {display:flex;align-items:center;gap:10px;margin:8px 0}
+#fitPrefs input {flex:1;min-width:0}
+#fitPrefs output {min-width:36px}
+#fitTable {max-height:330px;margin-top:10px}
+#fitTable th {position:sticky;top:0;background:#f4f7f5}
+#fitTable td,#fitTable th {padding:7px}
+@media(max-width:700px){#fitCards{grid-template-columns:1fr}#fit{padding:14px}#fitCards article{padding:12px}}

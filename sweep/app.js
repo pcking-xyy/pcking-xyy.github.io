@@ -279,12 +279,15 @@ function frame(r, time = at) {
 }
 function vals(r, j = r.frames.length - 1) {
   let [, t, c, h, e] = r.frames[j];
+  return metricScores(c,r.total,t,r.limit,h,e,r.home);
+}
+function metricScores(c,total,t,limit,h,e,home){
   return [
-    (100 * c) / r.total,
-    Math.max(0, 100 - (t / r.limit) * 100),
+    (100 * c) / total,
+    Math.max(0, 100 - (t / limit) * 100),
     h ? (100 * c) / h : 0,
     Math.max(0, 100 - e),
-    r.home ? 100 : 0,
+    home ? 100 : 0,
   ];
 }
 function paint() {
@@ -426,7 +429,7 @@ function start(box = null) {
     runs = pending;
     if (!mode) seeds = runs.map((r) => r.known);
     duration = Math.max(...runs.map((r) => r.frames.at(-1)[1]));
-    playing = page === 0 && !box && !$("challenge").open && !$("loadingPlan").open && !document.body.classList.contains("cover");
+    playing = page === 0 && !$("fit").open && !box && !$("challenge").open && !$("loadingPlan").open && !document.body.classList.contains("cover");
     if (box) {
       at = box.start;
       msg("已暂停在纸箱出现时。建议用 1× 或 10× 观察绕行，30 秒后移走纸箱。");
