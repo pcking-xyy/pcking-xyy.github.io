@@ -233,7 +233,7 @@ function draw(canvas, m, g, r, idx, view, edit, sel, time=at, resolution=15) {
       for (let o of m.openings) rect(o.x, o.y, o.w, o.h, "#08b78b99");
       if (measure?.length) dot(measure[0], measure[1], 0.8, "#ec5620");
     }
-    if (!edit || (m.neural && !backdrop))
+    if (!edit || !src || (m.neural && !backdrop))
       for (let [t, x, y] of m.labels) {
         rect(x - 3, y - 1.43, 6, 2.86, "#ffffffc9", 1.43);
         txt(x, y, t, "#42504d", 1.45);

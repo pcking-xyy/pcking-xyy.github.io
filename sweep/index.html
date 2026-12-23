@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>扫扫我家 · 清扫仿真实验室</title>
-    <link rel="stylesheet" href="style.css?v=walls1" />
+    <link rel="stylesheet" href="style.css?v=lib1" />
     <link rel="icon" href="data:," />
   </head>
   <body class="cover">
@@ -47,7 +47,7 @@
               <button class="green" onclick="$('file').click()"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>导入我的户型</button>
               <button id="launch" onclick="tab(0)">用样板房体验　→</button>
             </div>
-            <small class="privacy">PNG / JPG　·　图纸仅在本机处理</small>
+            <small class="privacy">PNG / JPG　·　图纸仅在本机处理</small><div><button class="link" id="homeLibrary" onclick="showLibrary()">我的户型 →</button></div>
           </div>
           <div class="demo">
             <div class="row spread demoTop">
@@ -72,7 +72,7 @@
           <div id="subtitle"></div>
         </div>
         <div class="row">
-          <select aria-label="选择户型" id="house"></select
+          <button onclick="showLibrary()">我的户型</button><select aria-label="选择户型" id="house"></select
           ><button onclick="file.click()" class="green">↑　导入户型图</button
           ><input type="file" accept="image/jpeg,image/png" id="file" hidden />
         </div>
@@ -87,6 +87,7 @@
               ><button onclick="layer(1)">热力图</button><button onclick="layer(2)">感知</button>
             </div>
           </div>
+          <div id="saveRow" class="row"><button onclick="saveLayout()">保存户型</button><small id="saveHint" role="status">Ctrl + S 保存到本机</small></div>
           <div id="wallBar"></div>
           <div id="maps"></div>
           <div class="legend" id="legend"></div>
@@ -121,6 +122,17 @@
         人工智能 · 第 34 章　 /　夏杨阳　<span>本机仿真　·　仅供教学</span>
       </footer>
     </main>
+    <dialog id="library" aria-labelledby="libTitle">
+      <div class="row spread"><h2 id="libTitle">我的户型</h2><button onclick="$('library').close()">关闭 ×</button></div>
+      <p>命名保存的户型只在此浏览器中。换电脑前请导出文件。仅保存布局、尺寸和机器参数，不含原图和仿真记录。</p>
+      <div id="libraryList"></div>
+      <hr>
+      <div class="row"><button class="green" onclick="$('loadJson').click()">导入户型文件</button>
+      <input type="file" id="loadJson" hidden accept=".json,application/json">
+      <button onclick="saveLayout()">保存当前户型</button>
+      <button onclick="exportPlan()">导出当前 JSON</button><button onclick="exportMap()">导出当前 PNG</button></div>
+      <p id="libNote" role="status"></p>
+    </dialog>
     <dialog id="loadingPlan" aria-labelledby="loadingTitle">
       <h2 id="loadingTitle">正在本机解析户型图</h2>
       <p>首次需加载约 60 MB。户型图仅在本机处理。</p>
@@ -172,7 +184,7 @@
       <h3>识图范围与隐私</h3>
       <p>
         使用本机 ResNet34–UNet
-        提取墙体、门窗，再用几何规则推断房间和家具候选。图标和名称需核对。模型不可用时改用轻量决策树。仅适合等比例俯视图，斜墙和复杂配色可能误识别。文件仅在浏览器内处理，刷新即清空。
+        提取墙体、门窗，再用几何规则推断房间和家具候选。图标和名称需核对。模型不可用时改用轻量决策树。仅适合等比例俯视图，斜墙和复杂配色可能误识别。原图仅在本机处理，刷新后清空。布局草稿暂存在当前标签页，命名保存的户型可在「我的户型」删除。
       </p>
       <a href="experiment.csv" download>下载样板房实验数据 ↗</a>　<a
         href="report.html"
@@ -181,14 +193,15 @@
     </dialog>
     <script src="model.js"></script>
     <script src="world.js"></script>
-    <script src="draw.js"></script>
-    <script src="health.js"></script>
-    <script src="app.js?v=walls1"></script>
-    <script src="parse.js?v=walls1"></script>
+    <script src="draw.js?v=lib1"></script>
+    <script src="health.js?v=lib1"></script>
+    <script src="app.js?v=lib1"></script>
+    <script src="parse.js?v=lib1"></script>
     <script src="ruler.js"></script>
     <script src="walls.js?v=1"></script>
-    <script src="edit.js?v=walls1"></script>
+    <script src="edit.js?v=lib1"></script>
     <script src="challenge.js"></script>
-    <script src="home.js"></script>
+    <script src="library.js?v=1"></script>
+    <script src="home.js?v=lib1"></script>
   </body>
 </html>

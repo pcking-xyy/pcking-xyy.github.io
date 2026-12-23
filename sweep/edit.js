@@ -10,6 +10,7 @@ function saveEdit() {
   if (undoStack.length > 30) undoStack.shift();
 }
 function commit() {
+  saveDraft();
   cancel();
   source = -1;
   seeds = [];
@@ -21,7 +22,7 @@ function commit() {
 function editor() {
   wallBar();
   $("panel").innerHTML =
-    (src ? reviewControls() : connectivity()) +
+    (src ? reviewControls() : connectivity()+(m.labels.length?btn("修改房间名","renameRooms()","link"):"")) +
     '<div class="row spread"><h2>家具与障碍物</h2>' +
     btn("撤销", "undo()", "link") +
     '</div><p>点击添加，再拖动到指定位置。选中后按 Delete 删除，按 Ctrl + Z 撤销。</p><details><summary>编辑快捷键</summary><p>Delete / Backspace 删除 · R 旋转<br>Ctrl + D 复制 · Ctrl + Z 撤销<br>方向键移动一格 · Esc 取消选中<br>Mac 可用 ⌘ 代替 Ctrl。</p></details><div class="row" id="tools">' +
@@ -183,6 +184,11 @@ document.addEventListener("keydown", e => {
     return;
   }
   if (measure || erase || stroke) return;
+  if (modified && key === "s") {
+    e.preventDefault();
+    if(!e.repeat)saveLayout();
+    return;
+  }
   if (modified && key === "z") {
     e.preventDefault();
     if (!e.repeat) undo();
@@ -371,6 +377,7 @@ function recognize() {
   });
   undoStack = [];
   reset();
+  layoutName="";saveDraft();
   tab(1);
   msg("已识别墙线候选。请检查外墙、门洞和比例，补放家具。");
 }

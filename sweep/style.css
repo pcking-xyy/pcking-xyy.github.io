@@ -668,3 +668,15 @@ body:not(.cover) #welcome,.cover main>:is(.top,#workspace,#stats,#report,#notice
 #wallBar button{font-size:13px;padding:6px 10px}
 #wallBar small{display:block;margin-top:7px}
 .editing #maps{margin-top:8px}
+
+#workspace:not(.editing) #saveRow{display:none}
+#saveRow {margin-top:10px}
+#saveRow button {padding:6px 12px;color:var(--g);border-color:#93bdac}
+#library {width:min(580px,94vw);max-height:88dvh}
+#libraryList .row {border-top:1px solid var(--l);padding:12px 0;gap:6px}
+#libraryList strong {flex:1;min-width:115px;overflow-wrap:anywhere}
+#library button {font-size:13px;padding:7px 10px}
+#homeLibrary {font-size:13px;padding:7px 0}
+
+#mapTitle,#saveHint {overflow-wrap:anywhere}
+.top #house {max-width:min(240px,80vw)}

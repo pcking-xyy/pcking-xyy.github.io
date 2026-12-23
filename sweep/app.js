@@ -55,12 +55,14 @@ function reset() {
   msg();
 }
 $("house").onchange = (e) => {
-  if(undoStack.length && !confirm("切换户型会清除当前编辑。确认切换吗？")){
+  if((undoStack.length || draftActive) && !confirm("切换户型会清除当前编辑。确认切换吗？")){
     $("house").value=m.n;
     return;
   }
   stopScan();
   undoStack = [];
+  layoutName="";draftActive=false;
+  $("saveHint").textContent="Ctrl + S 保存到本机";
   m = sample(+e.target.value);
   src?.close();
   src = null;
@@ -95,6 +97,7 @@ function tab(n) {
     houses.map(opt).join("") +
     (m.n < 0 ? '<option disabled value="-1">我的户型图</option>' : "");
   $("house").value = m.n;
+  if(layoutName)$("house").selectedOptions[0].textContent=layoutName;
   if (n === 2) return report();
   for (let id of ["layers", "transport"]) $(id).classList.toggle("off", !!n);
   if (n === 1) editor();
@@ -186,6 +189,7 @@ function controls() {
 }
 function hardware(key,value) {
   m[key] = value;
+  saveDraft();
   cancel();
   g = raster(m);
   tab(0);
@@ -286,7 +290,7 @@ function vals(r, j = r.frames.length - 1) {
 function paint() {
   if (page === 2) return;
   $("mapTitle").textContent =
-    (m.n < 0 ? "我的户型" : houses[m.n].split(" · ")[0]) +
+    (layoutName || (m.n < 0 ? "我的户型" : houses[m.n].split(" · ")[0])) +
     "　" +
     (page
       ? "平面编辑"
@@ -558,6 +562,7 @@ function score() {
       "排名",
       "算法",
       "覆盖率",
+      "实扫面积",
       "重复率",
       "用时",
       "路程",
@@ -579,6 +584,7 @@ function score() {
             ok && sum ? 1 + rows.findIndex((a) => a.ok && a.pts === pts) : "—",
             '<b style="color:' + colors[i] + '">' + names[r.id] + "</b>",
             num(v[0]) + "%",
+            areaText(r.frames.at(-1)[2]),
             num(100 - v[2]) + "%",
             stamp(r.frames.at(-1)[1]),
             num(r.frames.at(-1)[6] * m.unit) + " m",

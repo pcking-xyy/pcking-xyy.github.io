@@ -67,7 +67,7 @@ function showHome(){
   w.postMessage({m:demoPlan,ids:[3],seed:demoGrid.wall.map(v=>v+1)});
 }
 function useSample(n){
-  if(m.n<0 && !undoStack.length && !confirm("切换样板房将清除当前户型编辑。继续吗？"))return;
+  if(m.n<0 && !draftActive && !undoStack.length && !confirm("切换样板房将清除当前户型编辑。继续吗？"))return;
   $("house").value=n;
   $("house").dispatchEvent(new Event("change"));
 }

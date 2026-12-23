@@ -457,6 +457,7 @@ function buildPlan() {
   });
   undoStack = [];
   reset();
+  layoutName="";saveDraft();
   tab(1);
   msg(
     rooms.length
@@ -627,6 +628,7 @@ function renameRooms() {
     names.split(/[,，]/).forEach((s, i) => {
       if (m.labels[i] && s.trim()) m.labels[i][0] = s.trim().slice(0, 4);
     });
+    saveDraft();
   }
   editor();
   paint();

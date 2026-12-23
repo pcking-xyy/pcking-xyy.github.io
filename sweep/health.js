@@ -39,6 +39,8 @@ function renderDiagnosis(rows,sum){
   const delta=n=>(n>0?"+":"")+areaText(n);
   $("health").innerHTML=
     '<div class="row spread"><h2>家庭清扫诊断</h2><span class="badge">'+recommend+'</span></div>'+
+    '<p class="review">'+(mode?"熟悉后清扫":"首次探索")+" · 机身直径 "+(m.diameter??35)+" cm · 探测距离 "+(m.range??1.45)+" m · 可扫 "+areaText(g.total)+(r.box?" · 临时纸箱":"")+
+    "<br><small>仅比较当前配置下的三种算法。更换机身尺寸后，可扫面积可能改变，请同时比较实扫面积。</small></p>"+
     connectivity()+
     '<div class="healthGrid"><div><canvas id="problemMap" aria-label="清扫盲区与家具调整示意图"></canvas>'+
     '<div class="legend">'+(move?'<span><i style="background:#009774"></i>新增可扫</span><span><i style="background:#c94a43"></i>失去可扫</span><span>虚线为原位</span>':
@@ -99,6 +101,7 @@ function applyMove(){
   saveEdit();
   m.a[move.i]=move.next;
   reset();
+  saveDraft();
   if(rerun){
     start();
     comparison=record;
