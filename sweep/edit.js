@@ -354,7 +354,7 @@ $("file").onchange = async (e) => {
   const ticket=++importVersion;
   playing=false;
   if(!page)controls();
-  $("loadingPlan").showModal();
+  showImport();
   try {
     const im=await createImageBitmap(f);
     if(ticket!==importVersion){im.close();return;}

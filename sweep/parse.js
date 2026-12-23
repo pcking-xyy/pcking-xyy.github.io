@@ -49,7 +49,19 @@ function pack(mask, w, h, kind) {
   return a;
 }
 let pendingImage=null, importVersion=0, scanTimer;
+function showImport(){
+  $("loadStatus").textContent="正在读取图片…";
+  $("loadMeter").removeAttribute("value");
+  $("quickPlan").disabled=true;
+  $("quickPlan").onclick=null;
+  $("loadingPlan").showModal();
+  scanTimer=setTimeout(()=>{
+    cancelImport();
+    msg("读取图片超时，已保留原户型。请尝试尺寸小一些的图片。");
+  },20000);
+}
 function cancelImport(){
+  $("quickPlan").onclick=null;
   importVersion++;
   clearTimeout(scanTimer);
   parser?.terminate();
@@ -97,7 +109,8 @@ function cadLines(data,sw,sh,w,h){
 }
 function parseImage(bitmap=src) {
   pendingImage=bitmap;
-  if(!$("loadingPlan").open)$("loadingPlan").showModal();
+  if(!$("loadingPlan").open)showImport();
+  clearTimeout(scanTimer);
   const
     w = Math.round((112 * bitmap.width) / Math.max(bitmap.width, bitmap.height)),
     h = Math.round((112 * bitmap.height) / Math.max(bitmap.width, bitmap.height));
@@ -146,11 +159,13 @@ function parseImage(bitmap=src) {
   }
   const pixels = cx.getImageData(0, 0, 512, 512).data;
   const raw = cx.getImageData(left, top, sw, sh).data;
-  msg("正在本机分析墙体和门窗，首次加载约 49 MB…");
-  const task = (parser = new Worker("segment.mjs", { type: "module" }));
-  const finish = ({ rows, error }) => {
+  msg();
+  $("loadStatus").textContent="正在连接模型服务，可随时切换到轻量墙线识别。";
+  const task = (parser = new Worker("segment.mjs?v=load2", { type: "module" }));
+  const finish = ({ rows, error, reason }) => {
     if (task !== parser || bitmap !== pendingImage) return;
     clearTimeout(scanTimer);
+    $("quickPlan").onclick=null;
     $("loadingPlan").close();
     if(src && src!==bitmap)src.close();
     src=bitmap;
@@ -163,18 +178,39 @@ function parseImage(bitmap=src) {
     task.terminate();
     parser = null;
     if (!rows) {
-      console.warn(error);
+      if(error) console.warn(error);
       recognize();
-      return msg("深度模型加载失败，已改用轻量墙线识别。请手动核对。");
+      return msg((reason ?? "深度识别不可用，已改用轻量墙线识别。")+"请核对墙线与门洞，或点击「深度识别」重试。");
     }
     scan = { w, h, rows, raw, sw, sh, invert, lines };
     threshold = 0.36;
     buildPlan();
   };
-  task.onmessage = (e) => finish(e.data);
+  const watch=(ms,reason)=>{
+    clearTimeout(scanTimer);
+    scanTimer=setTimeout(()=>finish({reason}),ms);
+  };
+  const stalled="加载连续 15 秒没有进展，已改用轻量墙线识别。";
+  $("quickPlan").disabled=false;
+  $("quickPlan").onclick=()=>finish({reason:"已使用轻量墙线识别。"});
+  task.onmessage=({data})=>{
+    if(task!==parser)return;
+    if(!data.stage)return finish(data);
+    const meter=$("loadMeter");
+    if(data.stage==="download"){
+      meter.max=data.total;
+      meter.value=data.loaded;
+      $("loadStatus").textContent="加载模型和运行组件　"+(data.loaded/1e6).toFixed(1)+" / "+(data.total/1e6).toFixed(1)+" MB";
+      watch(15000,stalled);
+    }else{
+      meter.removeAttribute("value");
+      $("loadStatus").textContent=data.stage==="init"?"加载完成，正在启动模型…":"正在本机识别墙体、门窗和房间…";
+      watch(30000,"本机处理超时，已改用轻量墙线识别。");
+    }
+  };
   task.onerror = (e) => finish({ error: e.message });
+  watch(15000,stalled);
   task.postMessage({ pixels, w, h }, [pixels.buffer]);
-  scanTimer=setTimeout(() => finish({ error: "识别超时" }), 60000);
 }
 function buildPlan() {
   const {

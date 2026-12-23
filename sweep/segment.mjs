@@ -4,10 +4,36 @@ ort.env.wasm.wasmPaths = new URL("./runtime/", import.meta.url).href;
 ort.env.logLevel = "error";
 onmessage = async ({ data: { pixels, w, h } }) => {
   try {
-    const session = await ort.InferenceSession.create(
-      new URL("./walls.onnx", import.meta.url).href,
-      { executionProviders: ["wasm"] },
-    );
+    // Count decoded bytes of the two pinned files, even with compressed HTTP responses.
+    const total=48882247+11210254;
+    let loaded=0, last=-Infinity;
+    async function readAsset(path,size) {
+      const response=await fetch(new URL(path,import.meta.url),{cache:"force-cache"});
+      if (!response.ok) throw Error(path+" HTTP "+response.status);
+      const reader=response.body.getReader(), bytes=new Uint8Array(size);
+      let offset=0;
+      while(true){
+        const {done,value}=await reader.read();
+        if(done)break;
+        bytes.set(value,offset);
+        offset+=value.length;
+        loaded+=value.length;
+        if(performance.now()-last>180 || loaded===total){
+          last=performance.now();
+          postMessage({stage:"download",loaded,total});
+        }
+      }
+      if(offset!==size)throw Error("Incomplete "+path);
+      return bytes;
+    }
+    const [model,wasm]=await Promise.all([
+      readAsset("./walls.onnx",48882247),
+      readAsset("./runtime/ort-wasm-simd-threaded.wasm",11210254)
+    ]);
+    postMessage({stage:"init"});
+    ort.env.wasm.wasmBinary=wasm;
+    const session=await ort.InferenceSession.create(model,{executionProviders:["wasm"]});
+    postMessage({stage:"infer"});
     const stride = 512 * 512,
       x = new Float32Array(stride * 3);
     for (let j = 0; j < 3; j++) {

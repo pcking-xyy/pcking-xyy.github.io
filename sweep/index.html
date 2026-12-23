@@ -122,8 +122,10 @@
     </main>
     <dialog id="loadingPlan" aria-labelledby="loadingTitle">
       <h2 id="loadingTitle">正在本机解析户型图</h2>
-      <p>首次使用需加载约 49 MB 模型。取消后保留当前户型。</p>
-      <progress aria-label="解析进度"></progress>
+      <p>首次需加载约 60 MB。户型图仅在本机处理。</p>
+      <div id="loadStatus" role="status"></div>
+      <progress id="loadMeter" aria-label="资源加载进度"></progress>
+      <button id="quickPlan" class="green" disabled>直接用轻量识别</button>
       <button onclick="cancelImport()">取消导入</button>
     </dialog>
     <dialog id="challenge" aria-labelledby="quizTitle">
@@ -181,9 +183,9 @@
     <script src="draw.js"></script>
     <script src="health.js"></script>
     <script src="app.js"></script>
-    <script src="parse.js"></script>
+    <script src="parse.js?v=load2"></script>
     <script src="ruler.js"></script>
-    <script src="edit.js?v=keys1"></script>
+    <script src="edit.js?v=load2"></script>
     <script src="challenge.js"></script>
     <script src="home.js"></script>
   </body>
