@@ -19,6 +19,7 @@ function commit() {
   msg(g.total ? "" : "充电座位置不可通行，请将它拖到空旷处。");
 }
 function editor() {
+  wallBar();
   $("panel").innerHTML =
     (src ? reviewControls() : connectivity()) +
     '<div class="row spread"><h2>家具与障碍物</h2>' +
@@ -109,6 +110,7 @@ function door() {
   commit();
 }
 function selectDock() {
+  setWallMode(0);
   sel = m.a.find((o) => o.k === "充电座");
   editor();
   paint();
@@ -126,6 +128,8 @@ function clamp(o) {
   o.y = Math.min(m.H - o.h, Math.max(0, Math.round(o.y)));
 }
 function addObject(k) {
+  if(k==="墙体")return setWallMode(1);
+  setWallMode(0);
   saveEdit();
   sel = item(k, Math.floor(m.W * 0.4), Math.floor(m.H * 0.5));
   clamp(sel);
@@ -166,6 +170,7 @@ document.addEventListener("keydown", e => {
   const key = e.key.toLowerCase();
   const modified = e.ctrlKey || e.metaKey;
   if (!modified && key === "escape") {
+    wallMode=0;stroke=null;
     sel = measure = null;
     erase = false;
     msg();
@@ -173,7 +178,11 @@ document.addEventListener("keydown", e => {
     paint();
     return;
   }
-  if (measure || erase) return;
+  if(!modified && ["w","b","d","e"].includes(key)){
+    if(!e.repeat)setWallMode(["","w","b","d","e"].indexOf(key));
+    return;
+  }
+  if (measure || erase || stroke) return;
   if (modified && key === "z") {
     e.preventDefault();
     if (!e.repeat) undo();
@@ -242,7 +251,13 @@ function bindCanvas() {
   cv.onpointerdown = (e) => {
     let [x, y] = point(e);
     if (measure) return measurePoint(x, y);
-    if (erase) return cut(x, y);
+    if (!e.isPrimary || e.button!==0)return;
+    if(wallMode){
+      const start=wallPoint([x,y]);
+      stroke={start,end:start};
+      cv.setPointerCapture(e.pointerId);
+      return wallPreview(cv);
+    }
     sel = m.a
       .slice()
       .reverse()
@@ -255,6 +270,11 @@ function bindCanvas() {
     paint();
   };
   cv.onpointermove = (e) => {
+    if(!e.isPrimary)return;
+    if(stroke){
+      stroke.end=wallPoint(point(e));
+      return wallPreview(cv);
+    }
     if (!drag || !sel) return;
     let [x, y] = point(e);
     sel.x = x - drag.x;
@@ -263,7 +283,13 @@ function bindCanvas() {
     g = raster(m);
     paint();
   };
-  cv.onpointerup = cv.onpointercancel = () => {
+  cv.onpointerup = cv.onpointercancel = (e) => {
+    if(!e.isPrimary)return;
+    if(stroke){
+      if(e.type==="pointercancel"){stroke=null;return paint();}
+      stroke.end=wallPoint(point(e));
+      return finishWall();
+    }
     if (drag && drag.old !== snapshot()) {
       undoStack.push(drag.old);
       commit();
@@ -324,6 +350,10 @@ function recognize() {
       if (above) above.h++;
       else a.push(item("墙体", z, y, x - z, 1));
     }
+  if(mask.reduce((sum,x)=>sum+x,0)<w+h){
+    const pairs=doubleLines(src,w,h);
+    if(pairs.length)a=pairs;
+  }
   m = { W: w, H: h, n: -1, unit: 0.125, a, labels: [] };
   let dock = item("充电座", Math.floor(w / 2), Math.floor(h / 2));
   m.a.push(dock);

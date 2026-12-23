@@ -661,3 +661,10 @@ body:not(.cover) #welcome,.cover main>:is(.top,#workspace,#stats,#report,#notice
 
 #loadingPlan progress {width:100%;display:block;margin:10px 0 20px}
 .warning .link {color:#755023;text-decoration:underline;padding:2px 5px;background:none}
+
+#wallBar{display:none}
+.editing #wallBar{display:block;margin-top:10px}
+#wallBar .row{gap:5px}
+#wallBar button{font-size:13px;padding:6px 10px}
+#wallBar small{display:block;margin-top:7px}
+.editing #maps{margin-top:8px}

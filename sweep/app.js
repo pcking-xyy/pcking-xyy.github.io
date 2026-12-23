@@ -68,6 +68,7 @@ $("house").onchange = (e) => {
   tab(0);
 };
 function tab(n) {
+  wallMode=0;stroke=drag=null;measure=null;erase=false;
   if (document.body.classList.contains("cover")) {
     document.body.classList.remove("cover");
     stopDemo();
@@ -87,7 +88,7 @@ function tab(n) {
   ];
   $("subtitle").textContent = [
     "导入自家户型，对比三种清扫路线，找出扫不到的角落。",
-    "点选家具或墙体并拖动，调整通道和充电座的位置。",
+    "沿原图拖动画墙，点按开门。选中家具或充电座即可拖动。",
     "先看覆盖率，再按你的偏好给达标算法排名。",
   ][n];
   $("house").innerHTML =

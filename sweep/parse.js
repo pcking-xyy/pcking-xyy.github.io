@@ -563,7 +563,7 @@ function reviewControls() {
           .map((o, i) =>
             btn(
               o.k + (i + 1),
-              "sel=m.a[" + m.a.indexOf(o) + "];editor();paint()",
+              "wallMode=0;sel=m.a[" + m.a.indexOf(o) + "];editor();paint()",
             ),
           )
           .join("") +
@@ -577,17 +577,17 @@ function reviewControls() {
       : "") +
     '<div class="row">' +
     btn(
-      erase ? "退出擦墙" : "局部擦墙",
-      "erase=!erase;measure=null;editor();paint()",
+      wallMode===4 ? "退出擦墙" : "局部擦墙",
+      "setWallMode(wallMode===4?0:4)",
     ) +
     btn(
       measure ? "取消标定" : "两点标定",
-      "measure=measure?null:[];erase=false;editor();paint()",
+      "measure=measure?null:[];wallMode=0;erase=false;editor();paint()",
     ) +
     btn(m.neural ? "切换线稿" : "深度识别", "switchModel()") +
     "</div><p>" +
-    (erase
-      ? "点按墙体，擦除约 0.8 米宽的区域。"
+    (wallMode===4
+      ? "沿墙拖动擦除，按 Esc 退出。"
       : measure
         ? "在图上点选一段已知长度的两个端点。"
         : "若家具被误识别，选中后可直接删除。") +
@@ -595,6 +595,7 @@ function reviewControls() {
   );
 }
 function pickDimension(n) {
+  wallMode=0;
   measure = [];
   measure.len = n / 1000;
   erase = false;
@@ -666,22 +667,4 @@ function measurePoint(x, y) {
   if (d < 3) return msg("标定线太短，请选择一段较长的墙。");
   let len = prompt("两点间的实际长度（米）", suggested || num(d * m.unit));
   if (len) calibrate((Number(len) / d) * m.W);
-}
-function cut(x, y) {
-  saveEdit();
-  let w = m.W,
-    h = m.H,
-    mask = new Uint8Array(w * h);
-  for (let o of m.a)
-    if (o.k === "墙体")
-      for (let j = o.y; j < o.y + o.h; j++)
-        for (let i = o.x; i < o.x + o.w; i++)
-          if (
-            Math.max(Math.abs(x - i - 0.5), Math.abs(y - j - 0.5)) >
-            0.4 / m.unit
-          )
-            mask[j * w + i] = 1;
-  m.a = [...pack(mask, w, h, "墙体"), ...m.a.filter((o) => o.k !== "墙体")];
-  sel = null;
-  commit();
 }
