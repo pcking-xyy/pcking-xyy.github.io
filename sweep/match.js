@@ -82,14 +82,14 @@ function fitAdjust(i,value){
   rankFit();
   if(page===2&&runs.length)report();
 }
-function rankCandidates(fitData){
-  const importance=[...weights,fitData.under?underWeight:0];
-  const sum=importance.reduce((a,b)=>a+b,0);
+function rankCandidates(fitData,rules={weights,underWeight,gate,maxMinutes,mustDock}){
+  const {weights:chosenWeights,underWeight:below,gate:minimum,maxMinutes:limit,mustDock:returnHome}=rules;
+  const importance=[...chosenWeights,fitData.under?below:0];
   return fitData.rows.filter(r=>r.total).map(r=>{
     const scores=metricScores(r.area,fitData.common,r.seconds,r.limit,r.hits,r.energy,r.home);
     scores.push(fitData.under?100*r.below/fitData.under:0);
-    const row={...r,...homeIndex(r,scores,importance,gate,maxMinutes,mustDock)};
-    if(fitData.guide)checkBounds(row,fitData);
+    const row={...r,...homeIndex(r,scores,importance,minimum,limit,returnHome)};
+    if(fitData.guide)checkBounds(row,fitData,rules);
     return row;
   }).sort((a,b)=>b.ok-a.ok || (a.ok?b.pts-a.pts:0) || b.area-a.area || a.seconds-b.seconds);
 }

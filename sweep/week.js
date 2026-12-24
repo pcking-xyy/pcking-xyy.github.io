@@ -22,31 +22,14 @@ function openWeek(){
   $("week").oncancel=e=>{e.preventDefault();closeWeek();};
   $("week").scrollTop=0;
   const c=weeklyDefaults();
-  const field=(key,label)=>'<label>'+label+'<input required type="time" name="'+key+'" value="'+weekClock(c[key])+'"></label>';
-  const select=(key,label,list)=>'<label>'+label+'<select name="'+key+'">'+list.map(([v,t])=>'<option value="'+v+'" '+(v===c[key]?"selected":"")+'>'+t+'</option>').join("")+'</select></label>';
-  const check=(key,label)=>'<label><input type="checkbox" name="'+key+'" '+(c[key]?"checked":"")+'>'+label+'</label>';
   $("weekBody").innerHTML='<p class="modelNote">沿用当前机身、户型和初始灰尘图，使用完整地图。设置一份安排，和系统给出的其他时段与频率比较。</p>'+
     '<form id="weekForm"><div class="guideGrid"><article><h3>家庭作息</h3><div class="weekFields">'+
-    field("wake","起床")+field("bed","入睡")+field("leave","工作日离家")+field("home","工作日回家")+field("nap","午休开始")+field("endNap","午休结束")+
-    '</div><div class="homeRules">'+check("rest","午休勿扰")+check("atHome","全天在家")+check("pet","养宠家庭")+'</div>'+
-    '<small>睡眠期间不清扫。周末按全天在家计算。作息按同一天填写，每趟预留 61 分钟，充电或勿扰时自动顺延。</small></article>'+
-    '<article><h3>我的清扫安排</h3><div class="weekDays">'+weekdays.map((t,i)=>'<label><input type="checkbox" name="days" value="'+i+'" '+(c.days.includes(i)?"checked":"")+'><span>'+t+'</span></label>').join("")+'</div>'+
-    '<div class="weekFields">'+field("time","计划启动")+
-    select("id","清扫算法",[3,4,5,6,7,8].map(i=>[i,names[i]]))+
-    select("activity","在家时的干扰",[[0,"无额外干扰"],[2,"儿童玩具"],[3,"地面杂物"],[4,"用餐拉椅"],[5,"房门开合"]])+
-    select("rate","每日积灰",[[.5,"较少"],[1,"普通"],[2,"较多"]])+
-    select("charge","充满电需要",[[120,"2 小时"],[180,"3 小时"],[240,"4 小时"],[360,"6 小时"]])+
-    select("priority","推荐偏好",[["balance","均衡"],["clean","减少积灰"],["quiet","减少打扰"]])+
+    weekFields(c)+
     '</div><small>每次独立经过清除剩余灰尘的 80%。低电量返航后线性充电，时间允许时每项任务最多自动续扫一次。</small></article></div>'+
     '<div class="row spread"><span id="weekError" role="alert"></span><button class="green" type="submit">模拟七天并比较方案 →</button></div></form>';
   $("weekForm").onsubmit=e=>{
     e.preventDefault();
-    const form=new FormData(e.target),settings={seed:lifeSeed,priority:form.get("priority"),days:form.getAll("days").map(Number)};
-    for(const key of ["time","wake","bed","leave","home","nap","endNap"]){
-      const [h,v]=form.get(key).split(":").map(Number);settings[key]=h*60+v;
-    }
-    for(const key of ["id","activity","rate","charge"])settings[key]=+form.get(key);
-    for(const key of ["pet","rest","atHome"])settings[key]=form.has(key);
+    const settings=weekValues(e.target);
     const s=settings;
     if(!s.days.length||s.bed<=s.wake||(!s.atHome&&s.home<=s.leave)||(s.rest&&s.endNap<=s.nap)){
       $("weekError").textContent="请勾选清扫日期，并确认各时段的结束时间晚于开始时间。";return;
@@ -109,4 +92,29 @@ function showWeekDay(i){
     (d.log.map(t=>t.start==null?'<p>'+weekClock(t.wanted)+' · '+t.reason+'</p>':
       '<div class="weekTrip"><b>'+weekClock(t.start)+' – '+weekClock(t.end)+'　'+(t.continued?"充电后续扫":t.start!==t.wanted?"由 "+weekClock(t.wanted)+" 顺延":"按计划启动")+'</b>'+
       '<p>清除 '+num(t.removed)+' 单位 · 在家清扫 '+num(t.present)+' 分钟<br>发现干扰 '+t.events+' 次 · 重规划 '+t.replans+' 次 · 等待 '+num(t.waiting)+' 秒<br>'+t.reason+' · 耗电 '+num(t.energy)+'%'+(t.reason==="已返航"?" · "+weekClock(t.ready)+" 充满":"")+(t.unfinished?"<br>本次未扫完，剩余区域留待下次计划。":"")+'</p></div>').join("")||"今天未安排清扫，残留灰尘将继续累积。");
+}
+
+function weekFields(c){
+  const field=(key,label)=>'<label>'+label+'<input required type="time" name="'+key+'" value="'+weekClock(c[key])+'"></label>';
+  const select=(key,label,list)=>'<label>'+label+'<select name="'+key+'">'+list.map(([v,t])=>'<option value="'+v+'" '+(v===c[key]?"selected":"")+'>'+t+'</option>').join("")+'</select></label>';
+  const check=(key,label)=>'<label><input type="checkbox" name="'+key+'" '+(c[key]?"checked":"")+'>'+label+'</label>';
+  return field("wake","起床")+field("bed","入睡")+field("leave","工作日离家")+field("home","工作日回家")+field("nap","午休开始")+field("endNap","午休结束")+
+    '</div><div class="homeRules">'+check("rest","午休勿扰")+check("atHome","全天在家")+check("pet","养宠家庭")+'</div>'+
+    '<small>睡眠期间不清扫。周末按全天在家计算。作息按同一天填写，每趟预留 61 分钟，充电或勿扰时自动顺延。</small></article>'+
+    '<article><h3>我的清扫安排</h3><div class="weekDays">'+weekdays.map((t,i)=>'<label><input type="checkbox" name="days" value="'+i+'" '+(c.days.includes(i)?"checked":"")+'><span>'+t+'</span></label>').join("")+'</div>'+
+    '<div class="weekFields">'+field("time","计划启动")+
+    select("id","清扫算法",[3,4,5,6,7,8].map(i=>[i,names[i]]))+
+    select("activity","在家时的干扰",[[0,"无额外干扰"],[2,"儿童玩具"],[3,"地面杂物"],[4,"用餐拉椅"],[5,"房门开合"]])+
+    select("rate","每日积灰",[[.5,"较少"],[1,"普通"],[2,"较多"]])+
+    select("charge","充满电需要",[[120,"2 小时"],[180,"3 小时"],[240,"4 小时"],[360,"6 小时"]])+
+    select("priority","推荐偏好",[["balance","均衡"],["clean","减少积灰"],["quiet","减少打扰"]]);
+}
+function weekValues(target){
+    const form=new FormData(target),settings={seed:lifeSeed,priority:form.get("priority"),days:form.getAll("days").map(Number)};
+    for(const key of ["time","wake","bed","leave","home","nap","endNap"]){
+      const [h,v]=form.get(key).split(":").map(Number);settings[key]=h*60+v;
+    }
+    for(const key of ["id","activity","rate","charge"])settings[key]=+form.get(key);
+    for(const key of ["pet","rest","atHome"])settings[key]=form.has(key);
+    return settings;
 }

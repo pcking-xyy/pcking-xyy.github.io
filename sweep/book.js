@@ -23,25 +23,15 @@ function bookTask(session,url,payload,accept){
     worker.postMessage(payload);
   });
 }
-async function openBook(){
-  if(busy)return msg("请等待本轮仿真结束后再生成家庭报告。");
-  playing=false;
-  if(!page)controls();
-  if(!$("book").open)$("book").showModal();
+async function generateBook(config){
+  const {plan:m,grid:g,settings,c,label:layoutName,kind,rules,runMode,ownRuns,guide,sameFit,useFit}=config;
+  const lifeType=settings.type;
+  $("bookTitle").textContent=kind;
   $("book").scrollTop=0;
   const body=$("bookBody");
   const session=bookSession={jobs:[]};
   try{
-    if(!g.total||layoutAudit().open)throw Error("外墙或起点需要核对，请先封闭户型，并将充电座放在可通行的室内地面。");
-    const settings={type:lifeType,level:lifeLevel,seed:lifeSeed},c=weeklyDefaults();
-    const key=JSON.stringify(m);
-    const matchKey=(guide,real)=>JSON.stringify([guide,real,lifeType?m:{...m,diameter:0,height:0,range:0},settings]);
-    const sameFit=fitData&&fitData.key===matchKey(fitData.guide,fitData.real);
-    const useFit=sameFit&&fitData.real;
-    const guide=sameFit?fitData.guide:null;
-    const ownRuns=trialPlanKey===key&&runs.length===3;
-    const runMode=mode===2&&!m.dust?.some((x,i)=>x&&!g.wall[i])?1:mode;
-    const stampKey=JSON.stringify([key,settings,c,!!weekSettings,layoutName,weights,gate,underWeight,maxMinutes,mustDock,guide,sameFit&&fitData.strict,runMode,source,new Date().toDateString()]);
+    const stampKey=JSON.stringify([m,settings,c,layoutName,kind,rules,guide,sameFit&&fitData.strict,runMode,source,ownRuns,config.robot,config.scheduleLabel,new Date().toDateString()]);
     if(bookCache?.key===stampKey&&bookCache.runs===runs)return showBook();
     body.innerHTML='<div class="bookWait"><h3>正在为当前户型生成报告</h3><p>计算全部在本机完成。关闭窗口可停止计算。</p><p id="bFit">对比 7 款机身</p><p id="bTrial">检查户型与清扫路径</p><p id="bWeek">模拟一周作息</p></div>';
     const job=(...args)=>bookTask(session,...args);
@@ -57,35 +47,38 @@ async function openBook(){
     if(useFit)$("bFit").textContent="✓ 使用本户型的机身测配";
     const pending=[];
     const results=ownRuns?runs:job(lifeType?"scene-worker.js?v=ins1":"engine.js?v=ins1",{
-      m,settings,ids:[0,1,2].map(i=>runMode*3+i),seed:runMode===0?null:source<0?g.wall.map(x=>x+1):seeds[source]
+      m,settings,ids:[0,1,2].map(i=>runMode*3+i),seed:runMode===0?null:g.wall.map(x=>x+1)
     },data=>{if(data==="done")return pending;pending.push(data);});
     const diag=job("diagnose.js?v=lab1",m,d=>d);
-    const [trial,health]=await Promise.all([Promise.all([results,diag]),Promise.all([candidates,plans])].map((task,i)=>task.then(result=>{
-      if(!i&&bookSession===session)$("bTrial").textContent="✓ 户型与路线已就绪";
-      return result;
-    })));
+    const trial=Promise.all([results,diag]).then(pair=>{
+      if(bookSession===session)$("bTrial").textContent="✓ 户型与路线已就绪";
+      return pair;
+    });
+    const [[routes,d],fit,schedules]=await Promise.all([trial,candidates,plans]);
     if(session!==bookSession)return;
-    const [routes,d]=trial,[fit,schedules]=health;
-    const rank=rankCandidates(fit);
-    const data={routes,d,fit,rank,schedules,c,runMode,ownRuns};
+    const rank=rankCandidates(fit,rules);
+    const data={config,routes,d,fit,rank,schedules,c,runMode,ownRuns};
     bookCache={key:stampKey,runs,data,pages:makeSheets(data)};
     showBook();
   }catch(e){
     if(session!==bookSession)return;
     stopBookJobs();
-    body.innerHTML='<div class="bookWait"><h3>本次报告未生成</h3><p></p>'+btn("核对户型","closeBook();tab(1)")+btn("重新生成","openBook()","green")+'</div>';
+    body.innerHTML='<div class="bookWait"><h3>本次报告未生成</h3><p></p>'+btn("核对户型","closeBook();tab(1)")+btn("返回修改","editBook()","green")+'</div>';
     body.querySelector("p").textContent=e.message;
   }
 }
 function showBook(){
   const {pages,data}=bookCache;
+  $("bookTitle").textContent=data.config.kind;
   const best=data.rank.find(x=>x.ok&&x.id>=3),week=data.schedules[0];
   const title=best?"熟悉后清扫 · "+new Set(data.rank.filter(r=>r.ok&&r.id>=3).map(r=>r.model)).size+" 款机身符合要求":"熟悉后清扫 · 暂无达标机身";
-  $("bookBody").innerHTML='<div class="bookTools"><div><b>'+title+'</b><small>'+week.title+' · 两页 A4 · 含户型图和作息，请谨慎分享</small></div><div class="row">'+btn("放大 / 适宽","toggleBookSize()")+
-    btn("下载 PDF","downloadBook()","green")+'</div></div><div id="bookPages"></div><div class="bookTools">'+btn("调整选购条件","closeBook();openGuide()")+btn("修改作息","closeBook();openWeek()")+btn("查看机型来源","closeBook();openCatalog()")+'</div>';
+  $("bookBody").innerHTML='<div class="bookTools"><div><b>'+title+'</b><small>'+week.title+' · 两页 A4 · 含户型图和作息，请谨慎分享</small></div><div class="row">'+btn("修改条件","editBook()")+btn("放大 / 适宽","toggleBookSize()")+
+    btn("下载 PDF","downloadBook()","green")+'</div></div><div id="bookPages"></div><div class="bookTools">'+btn("重新选择户型","editBook()","green")+btn("查看机型来源","closeBook();openCatalog()")+'</div>';
   $("bookPages").append(...pages);
 }
-function makeSheets({routes,d,fit,rank,schedules,c,runMode,ownRuns}){
+function makeSheets({config,routes,d,fit,rank,schedules,c,runMode,ownRuns}){
+  const {plan:m,grid:g,kind,label:layoutName,robot,rules:{gate,maxMinutes,mustDock,preference}}=config;
+  const areaText=n=>(n*m.unit*m.unit).toFixed(2)+" m²";
   const pages=[],ink="#163e36",green="#08785d",muted="#506b65",amber="#9e501a";
   let ctx;
   function box(x,y,w,h,col,r=12){
@@ -101,10 +94,10 @@ function makeSheets({routes,d,fit,rank,schedules,c,runMode,ownRuns}){
     cv.setAttribute("aria-label",title);
     ctx=cv.getContext("2d");ctx.scale(2,2);box(0,0,794,1123,"#fffefa",0);
     box(0,0,794,151,"#123f35",0);
-    text("扫扫我家    /    家庭清扫报告",40,38,16,"#bfe4d0",true);
+    text("扫扫我家    /    "+kind,40,38,16,"#bfe4d0",true);
     text(new Date().toLocaleDateString("zh-CN"),640,38,15,"#bfe4d0");
     text(title,40,90,35,"white",true);
-    text(layoutName||(m.n<0?"我的户型":houses[m.n]),42,126,17,"#dcf2df",false,680);
+    text(layoutName+"    ·    "+robot+"    ·    "+preference,42,126,17,"#dcf2df",false,680);
     box(40,1066,714,1,"#cbdad2",0);
     text("扫扫我家     ·     家庭仿真实验室     /     结果仅供选购参考",40,1095,14,muted);
     text("0"+no+"   /   02",681,1095,15,green,true);
@@ -132,7 +125,7 @@ function makeSheets({routes,d,fit,rank,schedules,c,runMode,ownRuns}){
   }
   const f=Math.min(318/map.width,218/map.height);
   ctx.drawImage(map,210-map.width*f/2,336-map.height*f/2,map.width*f,map.height*f);
-  text("当前机身可扫面积",406,240,16,muted);
+  text("试扫机身可扫面积",406,240,16,muted);
   text(areaText(g.total),404,282,34,green,true);
   text("直径 "+(m.diameter??35)+" cm   ·   高度 "+(m.height??9.5)+" cm",406,314);
   text("含安全余量，需净空 ≥ "+mm+" cm",406,345);
@@ -163,7 +156,7 @@ function makeSheets({routes,d,fit,rank,schedules,c,runMode,ownRuns}){
   text("仅机身尺寸取自厂商。统一模拟探测距离 1.45 m，路线、耗电与分数均不代表真机表现。",40,1011,15,muted);
   text(fit.guide?"净空复测 ±"+fit.guide.error+" cm，"+(fit.strict?"三档均通过才推荐。":"按当前档筛选。")+"指定进入家具 "+fit.guide.required.length+" 件。":"净空提示按 ±0.5 cm 估算。表中按当前净空筛选，可用智能选购复测三档误差。",40,1039,15,muted);
   sheet("清扫效果与一周安排",2);
-  section("03","当前机身   /   "+["首次探索","熟悉后清扫","灰尘策略"][runMode],197);
+  section("03","试扫机身   /   "+["首次探索","熟悉后清扫","灰尘策略"][runMode],197);
   text((ownRuns?"本轮仿真":"报告自动试扫")+"   ·   "+(routes[0].box?"临时纸箱":sceneNames[fit.settings.type])+"   ·   探测 "+(m.range??1.45)+" m   ·   覆盖率按当前机身可扫面积计算",40,231,15,muted);
   const pos=[52,218,321,427,512,610,694],ws=[156,95,92,76,84,75,58];
   line(["路线","覆盖率","实扫 m²","时间","耗电","除尘率","返航"],273,pos,ws,true);
@@ -177,7 +170,7 @@ function makeSheets({routes,d,fit,rank,schedules,c,runMode,ownRuns}){
   text("未设置灰尘时除尘率留空。模拟每次独立经过清除剩余灰尘的 80%。",40,489,15,muted);
   const w=schedules[0],mine=schedules.find(x=>x.title==="我的安排");
   section("04","七日清扫计划   /   "+w.title,540);
-  text((weekSettings?"沿用作息":"默认作息")+"   ·   "+names[c.id]+"   ·   "+weekClock(c.wake)+" 起床   ·   "+weekClock(c.bed)+" 入睡   ·   "+(c.rest?weekClock(c.nap)+" – "+weekClock(c.endNap)+" 勿扰":"无午休限制"),40,574,15,muted);
+  text(config.scheduleLabel+"   ·   "+names[c.id]+"   ·   "+weekClock(c.wake)+" 起床   ·   "+weekClock(c.bed)+" 入睡   ·   "+(c.rest?weekClock(c.nap)+" – "+weekClock(c.endNap)+" 勿扰":"无午休限制"),40,574,15,muted);
   box(40,599,714,238,"#e8f3ed");
   const peak=Math.max(1,...w.daysLog.map(d=>d.left));
   w.daysLog.forEach((day,i)=>{
@@ -191,9 +184,9 @@ function makeSheets({routes,d,fit,rank,schedules,c,runMode,ownRuns}){
   });
   text("柱高为日末积灰量，时间含续扫。全周出发 "+w.trips+" 趟，累计清除 "+num(w.removal)+"%。",40,868,15,muted);
   text("平均积灰 "+Math.round(w.avg)+" 单位   ·   在家清扫 "+Math.round(w.disturb)+" 分钟   ·   耗电约 "+num(w.energy/100)+" 次满电",40,909,17,green,true);
-  text(w.failed||w.missed?"存在未返航或未执行任务，请核对户型、充电与休息时段。":"与"+(weekSettings?"自定":"默认")+"安排相比，平均积灰变化 "+Math.round(w.avg-mine.avg)+" 单位，在家运行时间变化 "+Math.round(w.disturb-mine.disturb)+" 分钟。",40,948,16,ink,false,708);
-  text("周计划按当前机身与完整地图另行试算。优先返航和任务完成，再权衡积灰、打扰与耗电。",40,1009,15,muted);
-  text("本报告包含户型与作息信息，请妥善保存。",40,1038,15,muted);
+  text(w.failed||w.missed?"存在未返航或未执行任务，请核对户型、充电与休息时段。":"与"+(config.scheduleLabel==="默认作息"?"默认":"设定")+"安排相比，平均积灰变化 "+Math.round(w.avg-mine.avg)+" 单位，在家运行时间变化 "+Math.round(w.disturb-mine.disturb)+" 分钟。",40,948,16,ink,false,708);
+  text("周计划按试扫机身与完整地图另行试算。优先返航和任务完成，再权衡积灰、打扰与耗电。",40,1009,15,muted);
+  text(kind==="样板房体验报告"?"样板房示例，不能作为自家测量结果。报告含作息信息，请妥善保存。":"本报告包含户型与作息信息，请妥善保存。",40,1038,15,muted);
   return pages;
 }
 
@@ -229,6 +222,6 @@ function sheetPDF(pages){
 function downloadBook(){
   const a=document.createElement("a");
   a.href=URL.createObjectURL(sheetPDF(bookCache.pages));
-  a.download="扫扫我家-家庭报告-"+new Date().toLocaleDateString("sv-SE")+".pdf";
+  a.download="扫扫我家-"+bookCache.data.config.kind+"-"+new Date().toLocaleDateString("sv-SE")+".pdf";
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }

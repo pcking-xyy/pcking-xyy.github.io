@@ -68,7 +68,7 @@ function runGuide(){
   }
   matchHome(guideReal,{error:guideError,required:[...guideRequired]});
 }
-function checkBounds(row,fitData){
+function checkBounds(row,fitData,{gate,maxMinutes,mustDock}){
   const tests=[row.bounds[0],row,row.bounds[1]];
   row.checks=tests.map(t=>({
     coverage:100*t.area/fitData.common||0,

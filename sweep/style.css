@@ -927,3 +927,26 @@ nav{gap:clamp(4px,1vw,18px)}
 @media(max-width:620px){#placementBar{padding:8px}#placementBar button,#placementBar select{padding:6px;font-size:12px}}
 
 #workspace:not(.editing) #placementBar{display:none}
+
+#bookForm{padding:18px}
+.basisGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.basisGrid article,#bSchedule,#basisFoot{background:white;padding:16px;border-radius:14px;border:1px solid #d4e4da;min-width:0}
+.basisGrid h3,#basisFoot h3{color:#12634e;margin:0 0 10px}
+.basisGrid select{width:100%}
+.basisGrid button{padding:6px 10px;font-size:13px}
+#basisMap{height:135px;margin:9px 0;filter:none}
+#bOrigin{padding:7px 10px;margin:8px 0;font-size:13px}
+#bSchedule,#basisFoot{margin-top:12px}
+#bSchedule summary{cursor:pointer;font-weight:600;color:#10614c}
+#bWeights,#bWhen{margin:9px 0;color:#46625b;font-size:13px;line-height:1.9}
+.basisGrid small{display:block;margin:7px 0}
+#basisFoot{background:#f4fbf5;overflow-wrap:anywhere}
+#basisWarning{color:#984420}
+#basisFoot .green{margin-left:auto}
+@media(max-width:690px){.basisGrid{grid-template-columns:1fr}#bookForm{padding:10px}.basisGrid article{padding:12px}}
+
+#book>.fitHeader>button{color:#12634e;background:#f6fff9}
+#bookForm #basisFoot p{margin:6px 0 10px}
+#bookForm .weekFields{margin:8px 0}
+#bookForm .basisGrid article{padding:14px}
+#bookForm #basisMap{height:115px}
