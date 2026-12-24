@@ -394,7 +394,7 @@ function paint() {
         )
         .join("");
 }
-function start(box = null) {
+function start(box = null, script = null) {
   if (!g.total) return msg("起点无效，请编辑户型，将充电座移到空旷地面。");
   cancel();
   busy = true;
@@ -402,7 +402,7 @@ function start(box = null) {
   controls();
   paint();
   let pending = [];
-  const job = worker = new Worker(lifeType ? "scene-worker.js?v=life1" : "engine.js?v=life1");
+  const job = worker = new Worker(lifeType ? "scene-worker.js?v=fit23" : "engine.js?v=life1");
   worker.onerror = () => {
     if(job!==worker)return;
     cancel();
@@ -444,7 +444,7 @@ function start(box = null) {
     }
   };
   worker.postMessage({
-    m, box, settings:{type:lifeType,level:lifeLevel,seed:lifeSeed},
+    m, box, script, settings:{type:lifeType,level:lifeLevel,seed:lifeSeed},
     ids: [0, 1, 2].map((i) => mode * 3 + i),
     seed: !mode ? null : source < 0 ? g.wall.map((x) => x + 1) : seeds[source],
   });

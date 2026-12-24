@@ -1,7 +1,7 @@
 importScripts("engine.js?v=life1","scenes.js?v=life1");
-onmessage=({data:{m,ids,seed,settings}})=>{
+onmessage=({data:{m,ids,seed,settings,script:provided}})=>{
   try{
-    const script=makeScene(m,raster(m),settings);
+    const script=provided??makeScene(m,raster(m),settings);
     for(const id of ids){
       const control=run(m,id,seed);
       const r=run(m,id,seed,null,script);

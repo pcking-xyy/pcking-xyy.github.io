@@ -767,3 +767,16 @@ body:not(.cover) #welcome,.cover main>:is(.top,#workspace,#stats,#report,#notice
 .lifeReport b{color:#087761}
 .lifeReport table{min-width:840px;white-space:nowrap}
 .lifeReport small{display:block;margin-top:12px}
+
+.homeNeeds{margin-top:14px;padding:16px;border:1px solid #dce8e1;border-radius:15px;background:white}
+.homeNeeds h3{margin:0}
+.homePriorities,.homeRules{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.homePriorities button{border-radius:20px;padding:7px 14px}
+.homePriorities button[aria-pressed=true]{background:#086b55;color:white}
+.homeRules{gap:10px 22px;font-size:13px}
+.homeRules label{display:flex;align-items:center;gap:6px}
+.homeRules input[type=number]{width:66px}
+.homeRules select,.homeRules input{padding:6px;accent-color:#086b55}
+.indexWhy{font-size:13px;line-height:1.65;color:var(--tone)}
+.indexScores>div{display:grid;grid-template-columns:1fr 1.55fr .8fr;font-size:12px;margin:7px 0;font-variant-numeric:tabular-nums}
+.indexScores b{text-align:right;color:var(--tone)}
