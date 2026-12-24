@@ -287,7 +287,52 @@ function run(m, id, seed, box = null, script = null) {
   }
   let oldKnown = 0,
     found = 0;
+  // Same independent-pass definition as the dust report. Known dust is supplied by the user.
+  const soil=id>=6?Float64Array.from(m.dust||[]):null;
+  function dirtPath(n){
+    let target=-1,high=-1,repeat=false;
+    const scores=new Float32Array(N),resweep=new Uint8Array(N);
+    for(let v=0;v<soil.length;v++){
+      if(!soil[v]||wall[v]||last[v]===frames.length-1||temporary[v]&&active&&noticed)continue;
+      const again=counts[v]>0;
+      if(again && (id===6 || soil[v]<(id===7 ? .3 : .5)))continue;
+      // Prioritise the heaviest unswept cells, nearby dirty patches or removal per travel cost.
+      const value=id===6?soil[v]**3:id===7&&again?soil[v]*6:soil[v];
+      for(const d of brush){
+        const u=v-d;
+        if(dist[u]<=0)continue;
+        scores[u]+=value;
+        if(again)resweep[u]=1;
+      }
+    }
+    for(let j=1;j<n;j++){
+      const u=queue[j];
+      if(!scores[u])continue;
+      const distance=dist[u]*unit;
+      const cost=id===6?1+.04*distance:id===7 ? .4+distance:
+        .06+distance*(.13+.006/.3)+.045*(previous&&Math.abs(u%W-p%W)&&Math.floor(u/W)!==Math.floor(p/W)?1:0);
+      const score=scores[u]/cost;
+      if(score>high){high=score;target=u;repeat=!!resweep[u];}
+    }
+    if(target<0 && id===7){
+      // Leave a final isolated dirty patch before returning, so it counts as a new pass.
+      const residual=brush.find(d=>soil[p+d]>=.3 && last[p+d]===frames.length-1);
+      if(residual!==undefined){
+        for(let j=1;j<n;j++)if(!brush.includes(p+residual-queue[j])){
+          action="移出刷头范围，准备复扫";
+          return path(queue[j]);
+        }
+      }
+    }
+    if(target<0)return null;
+    action=id===6?"优先前往高浓度积灰区":id===7?(repeat?"返回残留区进行复扫":"先清理附近的积灰区"):"比较预计除尘量与行驶能耗";
+    return path(target);
+  }
   function sweep(n) {
+    if(soil){
+      const pathToDust=dirtPath(n);
+      if(pathToDust)return pathToDust;
+    }
     if (id >= 4 && (!oldKnown || found - oldKnown > 50)) {
       partition(n);
       oldKnown = found + 1;
@@ -317,13 +362,13 @@ function run(m, id, seed, box = null, script = null) {
           len++;
         }
         let line = axis === 1 ? (v / W) | 0 : v % W;
-        let rev = id === 5 ? dist[u] < dist[v] : parity % 2,
+        let rev = id >= 5 ? dist[u] < dist[v] : parity % 2,
           start = rev ? u : v,
           stop = rev ? v : u;
         let score =
           -line * W * H - dist[start] - (line % stride === 0 ? 0 : 1e8);
         if (id === 4) score = (zone === z ? 1e7 : 0) - dist[start] * 10 + len;
-        if (id === 5) {
+        if (id >= 5) {
           let turn = previous && Math.abs(previous) !== axis ? 2 : 0;
           let returnDist =
             Math.abs((stop % W) - (dock % W)) +
@@ -342,6 +387,7 @@ function run(m, id, seed, box = null, script = null) {
     if (from < 0) return [];
     action = id < 3 ? "沿剩余条带补扫" : id === 3 ? "沿水平方向往返清扫" :
       id === 4 ? "用 A* 连接分区内的清扫条带" : "综合转向与返航成本选择条带";
+    if(soil)action="补扫其余未覆盖地面";
     zone = zones[from];
     parity++;
     let a = id >= 4 ? astar(from) : path(from),
@@ -379,6 +425,7 @@ function run(m, id, seed, box = null, script = null) {
         }
         observe(v);
         if (last[v] !== frames.length - 1) {
+          if(soil)soil[v]*=.2;
           if (!counts[v]++) area++;
           hits++;
         }
@@ -413,12 +460,13 @@ function run(m, id, seed, box = null, script = null) {
           energy + home * unit * 0.24 + 2 >= 100)
       )
         back = true;
+      if(back && !frames.at(-1)[5])frames.at(-1)[10]="预留返航时间或电量";
       if (!back && !route.length) route = (id < 3 && explore(n)) || sweep(n);
       if (!back && !route.length && active && noticed) {
         pauseForBox();
         continue;
       }
-      if (!route.length) back = true;
+      if (!route.length && !back){frames.at(-1)[10]="当前没有可继续清扫的路线";back=true;}
       if (back) {
         if (p === dock) break;
         route = path(dock);
@@ -429,6 +477,7 @@ function run(m, id, seed, box = null, script = null) {
     let next = route.pop();
     if (next == null) break;
     if (active && forbidden[next]) {
+      frames.at(-1)[10]="前方受阻，重新规划";
       route.push(next);
       detectBox();
       route = [];

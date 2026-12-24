@@ -834,3 +834,16 @@ body:not(.cover) #welcome,.cover main>:is(.top,#workspace,#stats,#report,#notice
 @media(max-width:760px){.homeActions{margin:14px auto 0}.homeActions button,.homeActions #homeLibrary{font-size:13px}.labGrid{grid-template-columns:1fr}.labBody{padding:12px}.labGrid{gap:12px}}
 
 #dustLive{padding:10px 12px;background:#fff2d9;border-radius:10px;font-size:13px}
+
+#insight{margin:8px 0;background:#edf5f0;border-radius:12px;padding:10px 14px;font-size:13px}
+.decisionGrid{display:grid;grid-template-columns:minmax(120px,26%) 1fr;align-items:center;gap:15px;min-height:96px}
+.decisionGrid.noProfile{display:flex;align-items:center}
+#profileArt{max-width:210px}
+#intentText{font-size:16px;font-weight:700;margin:3px 0}
+#gapStatus{color:#456257;line-height:1.65}
+#insight summary{color:#076853;cursor:pointer;font-weight:600;padding:6px 0}
+.profileTools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:7px 0}
+.profileTools input{width:76px}
+#insight .lifeLog{max-height:118px}
+#panel .tabs button{padding:8px 4px;font-size:13px}
+@media(max-width:620px){.decisionGrid{grid-template-columns:108px 1fr;gap:8px}#intentText{font-size:14px}#gapStatus{font-size:12px}}

@@ -1,4 +1,4 @@
-importScripts("engine.js?v=life1","scenes.js?v=life1");
+importScripts("engine.js?v=ins1","scenes.js?v=life1");
 onmessage=({data:{m,ids,seed,settings,script:provided}})=>{
   try{
     const script=provided??makeScene(m,raster(m),settings);

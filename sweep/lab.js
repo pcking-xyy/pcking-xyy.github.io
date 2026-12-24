@@ -159,20 +159,22 @@ function dustScore(dust,grid,r){
 function dustReportRows(){
   return runs.map((r,i)=>{
     const d=dustScore(m.dust,g,r),energy=r.frames.at(-1)[4];
-    return '<button class="labChoice" onclick="openLab(1);showDust('+i+')"><b>清除 '+num(d.rate)+'%</b>'+names[r.id]+'<small>重尘区覆盖 '+d.focus+' · 残留 '+num(d.rest)+' 单位 · 每 1% 模拟电量清除 '+(energy?num((d.initial-d.rest)/energy):"—")+' 单位 · 查看残留图 →</small></button>';
+    const early=mode===2?dustAt(m.dust,g,r,frame(r,300)):null;
+    const speed=early&&early.initial?"前 5 分钟清除 "+num(100*early.clean/early.initial)+"% · ":"";
+    return '<button class="labChoice" onclick="openLab(1);showDust('+i+')"><b>清除 '+num(d.rate)+'%</b>'+names[r.id]+'<small>'+speed+'重尘区覆盖 '+d.focus+' · 残留 '+num(d.rest)+' 单位 · 每 1% 模拟电量清除 '+(energy?num((d.initial-d.rest)/energy):"—")+' 单位 · 查看残留图 →</small></button>';
   }).join("");
 }
 function labReport(){
   const has=m.dust&&dustScore(m.dust,g).initial;
   return '<section class="card labReport"><div class="row spread"><h2>'+(has?"模拟污物清除率":"家庭实验室")+'</h2>'+labLinks()+'</div>'+
-    (has?dustReportRows()+'<small>每次独立经过假设清除 80% 剩余灰尘。按原有路线估算，不计入适配指数。</small>':'<small>试着调整两件家具，或画出容易积灰的地方，比较三条路线实际扫过哪些重点区域。</small>')+'</section>';
+    (has?dustReportRows()+'<small>每次独立经过假设清除 80% 剩余灰尘。按仿真路径估算，不计入下方路线综合评分。</small>':'<small>试着调整两件家具，或画出容易积灰的地方，比较三条路线实际扫过哪些重点区域。</small>')+'</section>';
 }
 function dustTools(){
   $("labSide").innerHTML='<h3>在地图上涂出积灰区域</h3><div class="labTools" id="pens">'+["橡皮","轻尘","普通","重尘"].map((x,i)=>btn(x,"labPen="+i+";showDust(-1)")).join("")+'</div>'+
     '<div class="labTools">'+btn("餐桌碎屑","dustPreset(1)")+btn("沙发毛发","dustPreset(2)")+btn("全屋浮尘","dustPreset(3)")+btn("撤销","undoDust()")+btn("清空","dustPreset(0)")+'</div>'+
     '<p>预设可以叠加，灰尘量从轻到重为 1、2、3 单位。假设每次独立经过清除剩余量的 80%，折返充电途中不清扫。</p>'+
     '<div id="dustChoices"></div><div class="labTools">'+btn("查看初始分布","showDust(-1)")+
-    btn(runs.length?"保存并查看成绩":"保存并开始仿真","applyDust()","green")+'</div><small>灰尘跟随地面位置，不改变规划路线。墙体和封闭家具占用的区域不计入统计。关闭将放弃未保存的涂画。</small>';
+    btn(mode===2?"保存并重跑灰尘策略":runs.length?"保存并查看成绩":"保存并开始仿真","applyDust()","green")+'</div><small>灰尘跟随地面位置，不改变规划路线。墙体和封闭家具占用的区域不计入统计。关闭将放弃未保存的涂画。</small>';
   const cv=$("labMap");
   let last=null;
   function mark(e){
@@ -222,7 +224,7 @@ function showDust(i,refresh=true){
   drawDust(c,d.left,g.W);
   $("labKey").textContent=(i<0?"初始灰尘 "+num(d.initial)+" 单位":names[runs[i].id]+" · 剩余 "+num(d.rest)+" 单位")+"　深红为重尘，浅黄为轻尘或少量残留";
   document.querySelectorAll("#pens button").forEach((el,j)=>el.classList.toggle("active",j===labPen));
-  if(refresh)$("dustChoices").innerHTML=!runs.length?"":!d.initial?"请先添加灰尘。":runs.map((r,j)=>{
+  if(refresh)$("dustChoices").innerHTML=mode===2&&(!runs.length||labDust.some((v,p)=>v!==m.dust?.[p]))?"保存后将按照新灰尘分布重新规划。":!runs.length?"":!d.initial?"请先添加灰尘。":runs.map((r,j)=>{
     const score=dustScore(labDust,g,r);
     return btn("<b>"+num(score.rate)+"%</b>"+names[r.id]+"<small>重尘覆盖 "+score.focus+" · 查看残留图</small>","showDust("+j+")","labChoice"+(i===j?" active":""));
   }).join("");
@@ -231,6 +233,7 @@ function applyDust(){
   if(labDust.some(Boolean))m.dust=labDust.slice();else delete m.dust;
   $("dustToggle").checked=true;
   saveDraft();closeLab();
-  if(runs.length)tab(2);
+  if(mode===2){cancel();tab(0);if(m.dust?.some((v,i)=>v&&!g.wall[i]))start();else msg("请先绘制灰尘。");}
+  else if(runs.length)tab(2);
   else{tab(0);start();}
 }

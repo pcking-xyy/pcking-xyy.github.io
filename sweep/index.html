@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>扫扫我家 · 清扫仿真实验室</title>
-    <link rel="stylesheet" href="style.css?v=lab1" />
+    <link rel="stylesheet" href="style.css?v=ins1" />
     <link rel="icon" href="data:," />
   </head>
   <body class="cover">
@@ -98,6 +98,7 @@
           <div id="maps"></div>
           <div class="legend" id="legend"></div>
           <div id="transport">
+            <div id="insight"></div>
             <div id="dustLive" hidden><label><input type="checkbox" id="dustToggle" checked onchange="paint()"> 路径图显示残留灰尘</label>　<small id="dustRate"></small></div>
             <div id="scenePanel"></div>
             <div class="row spread sensor"><small id="sensorInfo"></small><button id="box" onclick="placeBox()">前方放纸箱</button></div>
@@ -113,7 +114,7 @@
                 min="0"
                 max="3600"
               /><select id="speed" aria-label="播放倍速">
-                <option>1×</option>
+                <option>0.5×</option><option>1×</option>
                 <option>10×</option>
                 <option selected>60×</option>
                 <option>120×</option>
@@ -217,12 +218,13 @@
     <script src="model.js?v=life1"></script>
     <script src="world.js?v=life1"></script>
     <script src="draw.js?v=lab1"></script>
-    <script src="health.js?v=life1"></script>
+    <script src="health.js?v=ins1"></script>
     <script src="height.js?v=guide1"></script>
     <script src="scenes.js?v=life1"></script>
     <script src="life.js?v=life1"></script>
-    <script src="lab.js?v=lab1"></script>
-    <script src="app.js?v=lab1"></script>
+    <script src="lab.js?v=ins1"></script>
+    <script src="insight.js?v=ins1"></script>
+    <script src="app.js?v=ins1"></script>
     <script src="parse.js?v=life1"></script>
     <script src="ruler.js?v=life1"></script>
     <script src="walls.js?v=life1"></script>

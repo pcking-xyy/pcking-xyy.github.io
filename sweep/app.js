@@ -7,6 +7,9 @@ const $ = (s) => document.getElementById(s),
     "沿固定方向逐行往返",
     "逐区清扫，规划连接路线",
     "比较转向与跨区成本",
+    "优先处理高浓度积灰区",
+    "残留较多时返回复扫",
+    "权衡预计除尘量与行驶能耗",
   ];
 let m = sample(),
   g = raster(m),
@@ -109,11 +112,11 @@ function controls() {
   $("panel").innerHTML =
     connectivity() + labLinks() +
     '<div class="row spread"><h2>仿真设置</h2><span class="badge">本机运行</span></div><h3>清扫模式</h3><div class="tabs">' +
-    ["首次探索", "熟悉后清扫"]
+    ["首次探索", "熟悉后清扫","灰尘策略"]
       .map((s, i) => btn(s, "setMode(" + i + ")", i === mode ? "active" : ""))
       .join("") +
     "</div>" +
-    (mode
+    (mode===2?'<small>完整地图 · 已知灰尘分布。三种实验策略共用每次清除 80% 的假设。</small>'+btn("绘制灰尘","openLab(1)","link"):mode
       ? '<select id="seed" aria-label="起始地图">' +
         opt("完整地图 · 已确认户型", -1) +
         seeds
@@ -174,7 +177,7 @@ function controls() {
     "</div>";
   $("diameter").value = m.diameter ?? 35;
   $("range").value = m.range ?? 1.45;
-  if (mode) {
+  if (mode===1) {
     $("seed").value = source;
     $("seed").onchange = (e) => {
       cancel();
@@ -367,6 +370,7 @@ function paint() {
       "0"+(i+1)+" "+(r.detected>=0 && r.frames[r.detected][1]<=at ? stamp(r.frames[r.detected][1])+" 发现" : "未发现")).join("　")
     : "360° 扫描 · 72 条射线　"+(current ? "按所选路线放置纸箱，三图同步测试" : "启动后可在机器人前方放置临时障碍");
   paintScene(current);
+  renderInsight(current);
   $("dustLive").hidden=!m.dust;
   if(m.dust){
     const d=dustAt(m.dust,g,current,current?frame(current):-1,true);
@@ -400,6 +404,7 @@ function paint() {
         .join("");
 }
 function start(box = null, script = null) {
+  if(mode===2&&!m.dust?.some((v,i)=>v&&!g.wall[i])){openLab(1);return;}
   if (!g.total) return msg("起点无效，请编辑户型，将充电座移到空旷地面。");
   cancel();
   busy = true;
@@ -407,7 +412,7 @@ function start(box = null, script = null) {
   controls();
   paint();
   let pending = [];
-  const job = worker = new Worker(lifeType ? "scene-worker.js?v=fit23" : "engine.js?v=life1");
+  const job = worker = new Worker(lifeType ? "scene-worker.js?v=ins1" : "engine.js?v=ins1");
   worker.onerror = () => {
     if(job!==worker)return;
     cancel();
@@ -488,7 +493,7 @@ function loop(t) {
     if (playing) {
       at = Math.min(
         duration,
-        at + Math.min(0.2, (t - lastTime) / 1000) * parseInt($("speed").value),
+        at + Math.min(0.2, (t - lastTime) / 1000) * parseFloat($("speed").value),
       );
       if (at >= duration) {
         playing = false;
@@ -514,7 +519,7 @@ function report() {
   beginDiagnosis();
   $("report").innerHTML =
     labReport() + sceneReport() + '<section class="card" id="health"></section><div class="card"><div class="row spread"><h2>' +
-    (mode
+    (mode===2?"灰尘策略 · 完整地图":mode
       ? "熟悉后清扫 · " +
         (source < 0
           ? "完整地图"
