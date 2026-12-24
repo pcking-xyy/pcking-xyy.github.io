@@ -93,7 +93,7 @@ function renderDiagnosis(rows,sum){
     if(d) shade(d.blind,"#cf4553ce");
   }
 }
-function canRetest(){return !runs[0].box && (!mode || source===-1)}
+function canRetest(){return !runs[0].settings && !runs[0].box && (!mode || source===-1)}
 function applyMove(){
   const move=diagnosis.moves[selectedMove], rerun=canRetest();
   const record={before:runs.map(r=>r.frames.at(-1)[2]),total:g.total,

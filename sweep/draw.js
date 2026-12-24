@@ -285,6 +285,7 @@ function draw(canvas, m, g, r, idx, view, edit, sel, time=at, resolution=15) {
       if (!f[5])
         for (let d of g.brush) {
           let i = bot + d;
+          if(f[9]?.includes(i))continue;
           if (last[i] !== j - 1) ct[i]++;
           last[i] = j;
         }
@@ -317,9 +318,26 @@ function draw(canvas, m, g, r, idx, view, edit, sel, time=at, resolution=15) {
       c.stroke();
     }
   }
-  const box = r?.box;
+  const box = r?.box || sceneAt(r,time);
   const present = box && time >= box.start && time < box.end;
-  if (present) {
+  if (present && box.label) {
+    const mid=box.pos??box.cells[box.cells.length>>1];
+    let x=mid%W+.5,y=Math.floor(mid/W)+.5;
+    for(const v of box.cells)rect(v%W,Math.floor(v/W),1,1,box.chair?"#dd7d403f":"#ce552eeb");
+    if(box.chair){
+      const q=box.chair;
+      rect(q.x,q.y,q.w,q.h,"#cd673d",.55,"#873218");
+      rect(q.x+.35,q.y+.35,q.w-.7,q.h-.7,"#ffca8f",.3);
+      x=q.x+q.w/2;y=q.y+q.h/2;
+    }
+    if(box.label==="宠物"){
+      dot(x,y+.43,.65,"white");
+      for(const d of [-.77,0,.77])dot(x+d,y-.75+.5*Math.abs(d),.3,"white");
+    }
+    const lx=Math.max(4,Math.min(W-4,x)),ly=y<5?y+3.4:y-3.4;
+    rect(lx-3.6,ly-1.25,7.2,2.5,"#92351c",.7);
+    txt(lx,ly,box.label==="房门"?"关门":box.label,"white",1.55);
+  } else if (present) {
     const corner = box.cells[0], width = Math.sqrt(box.cells.length);
     const left = corner % W, top = Math.floor(corner/W);
     rect(left,top,width,width,"#da5935",0.25,"#92351c");

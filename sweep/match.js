@@ -24,7 +24,7 @@ function matchHome(){
   const key=JSON.stringify({...m,diameter:0,height:0,range:0});
   if(fitData?.key===key)return showFit();
   $("fitExit").textContent="取消测试";
-  $("fitBody").innerHTML='<progress max="162" value="0" id="fitProgress"></progress><p id="fitStep">正在准备户型…</p><small>在本机逐组模拟。首次探索从空白地图开始，熟悉后清扫使用完整地图。两组均不放临时纸箱。</small>';
+  $("fitBody").innerHTML='<progress max="162" value="0" id="fitProgress"></progress><p id="fitStep">正在准备户型…</p><small>在本机逐组模拟。首次探索从空白地图开始，熟悉后清扫使用完整地图。两组均使用普通家庭，不加入动态干扰。</small>';
   const job=fitJob=new Worker("match-worker.js?v=h21");
   function fail(message){
     if(job!==fitJob)return;
@@ -122,6 +122,7 @@ function fitTable(){
     [r.diameter+" cm",r.height+" cm",r.range+" m",names[r.id],areaText(r.area),num(r.coverage)+"%",stamp(r.seconds),num(r.energy)+"%",r.reason,r.ok?r.pts.toFixed(2):r.coverage<gate?"未达标":"—",btn("回放","replayFit("+i+")","link")].map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
 }
 function replayFit(i){
+  lifeType=0;
   const r=fitRank[i];
   closeFit();
   cancel();

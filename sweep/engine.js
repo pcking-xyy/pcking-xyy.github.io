@@ -1,6 +1,6 @@
 if (typeof importScripts === "function") importScripts("world.js?v=h21");
 if (typeof require === "function") global.raster = require("./world.js").raster;
-function run(m, id, seed, box = null) {
+function run(m, id, seed, box = null, script = null) {
   const { N, W, H, unit, wall, dock, offset, brush, dirs, total, valid } =
     raster(m);
   if (!total) throw Error("请把充电座移到有足够空间的地面");
@@ -30,18 +30,61 @@ function run(m, id, seed, box = null) {
   // Temporary occupancy is separate from the persistent floor plan.
   let active = false, detected = -1, moves = 0, waiting = 0;
   const temporary = new Uint8Array(N), forbidden = new Uint8Array(N);
-  if (box) for (const v of box.cells) {
-    temporary[v] = 1;
-    for (const d of offset) forbidden[v + d] = 1;
+  let obstacle=box, cursor=0, noticed=false, replans=0;
+  const log=[], timeline=[], discoveries=new Set();
+  function record(text){log.push({t,text});}
+  function install(obj){
+    forbidden.fill(0);
+    temporary.fill(0);
+    if(obj)for (const v of obj.cells) {
+      temporary[v] = 1;
+      for (const d of offset) forbidden[v + d] = 1;
+    }
+  }
+  install(box);
+  function updateScene(){
+    while(script[cursor] && script[cursor].end<=t)cursor++;
+    const next=script[cursor]?.start<=t?script[cursor]:null;
+    if(next===obstacle)return;
+    const old=obstacle;
+    if(old){
+      timeline.at(-1).end=t;
+      if(old.k!==next?.k)record(old.label==="房门"?"房门打开":old.label==="餐椅"?"餐椅归位":old.label+"离开");
+      if(noticed && !next){scanned.fill(0);oldKnown=0;}
+    }
+    obstacle=next;
+    install(next);
+    if(next && forbidden[p]){
+      // Never place an object onto a robot. Retry at the following simulation step.
+      obstacle=null;
+      install(null);
+      if(!old && log.at(-1)?.text!==next.label+"避让机器人")record(next.label+"避让机器人");
+    }
+    if(obstacle){
+      timeline.push({...next,start:t});
+      if(old?.k!==next.k)record(next.label==="房门"?"房门关闭":next.label==="餐椅"?"餐椅拉出":next.label+"出现");
+    }
+    noticed=false;
+    active=!!obstacle;
   }
   function detectBox() {
-    if (detected >= 0) return;
-    detected = frames.length;
-    if (route.some(v => forbidden[v])) route = [];
+    if (noticed) return;
+    noticed=true;
+    if(detected<0)detected=frames.length;
+    if(script&&!discoveries.has(obstacle.k)){
+      discoveries.add(obstacle.k);
+      record("发现"+obstacle.label);
+    }
+    if (route.some(v => forbidden[v])) {
+      if(script)record("原路线受阻，重新规划");
+      replans++;
+      route=[];
+    }
   }
   function pauseForBox() {
-    const seconds = Math.min(box.end - t, limit - t);
-    frames.at(-1)[7] = "通道受阻，等待纸箱移走";
+    const seconds = Math.min(obstacle.end - t, limit - t);
+    frames.at(-1)[7] = "通道受阻，等待恢复";
+    if(script)record("等待通道恢复 "+seconds.toFixed(1)+" 秒");
     waiting += seconds;
     t += seconds;
     energy += seconds * 0.006;
@@ -94,7 +137,7 @@ function run(m, id, seed, box = null) {
         let u = v + d;
         if (
           known[u] === 1 &&
-          !blocked[u] && !(active && detected >= 0 && forbidden[u]) &&
+          !blocked[u] && !(active && noticed && forbidden[u]) &&
           dist[u] < 0 &&
           u % W > 0 &&
           u % W < W - 1 &&
@@ -312,20 +355,28 @@ function run(m, id, seed, box = null) {
     return line.reverse().concat(a);
   }
   while (frames.length < 15000) {
-    const present = box && t >= box.start && t < box.end;
-    if (active && !present) {
-      route = [];
-      scanned.fill(0);
-      oldKnown = 0;
+    if(script)updateScene();
+    else {
+      const present = box && t >= box.start && t < box.end;
+      if (active && !present) {
+        route = [];
+        scanned.fill(0);
+        oldKnown = 0;
+      }
+      active = !!present;
+      if (active && forbidden[p]) throw Error("纸箱与机身重叠，请换个时刻重试");
     }
-    active = !!present;
-    if (active && forbidden[p]) throw Error("纸箱与机身重叠，请换个时刻重试");
     sense();
     found += delta;
+    let skipped;
     if (!back)
       for (let d of brush) {
         let v = p + d;
         if (wall[v]) continue;
+        if(active && temporary[v]){
+          (skipped??=[]).push(v);
+          continue;
+        }
         observe(v);
         if (last[v] !== frames.length - 1) {
           if (!counts[v]++) area++;
@@ -338,6 +389,7 @@ function run(m, id, seed, box = null) {
       if (!back) route = [];
     }
     frames.push([p, t, area, hits, energy, back ? 1 : 0, moves]);
+    if(skipped)frames.at(-1)[9]=skipped;
     if (back && p === dock) break;
     if (t >= limit || energy >= 100) {
       reason = "预算耗尽";
@@ -362,7 +414,7 @@ function run(m, id, seed, box = null) {
       )
         back = true;
       if (!back && !route.length) route = (id < 3 && explore(n)) || sweep(n);
-      if (!back && !route.length && active && detected >= 0) {
+      if (!back && !route.length && active && noticed) {
         pauseForBox();
         continue;
       }
@@ -377,6 +429,7 @@ function run(m, id, seed, box = null) {
     let next = route.pop();
     if (next == null) break;
     if (active && forbidden[next]) {
+      route.push(next);
       detectBox();
       route = [];
       continue;
@@ -408,6 +461,7 @@ function run(m, id, seed, box = null) {
     seenAt,
     events,
     detected, waiting, box,
+    ...(script?{timeline,log,replans,discoveries:discoveries.size}:{}),
     total,
     turns,
     home: p === dock,

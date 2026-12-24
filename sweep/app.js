@@ -154,7 +154,7 @@ function controls() {
         ),
       )
       .join("") +
-    machineControls() +
+    machineControls() + sceneControls() +
     btn(
       busy
         ? "正在计算三条路线…"
@@ -361,11 +361,12 @@ function paint() {
     .forEach((b, i) => b.classList.toggle("active", i === view));
   const current = runs[chosen], box = current?.box;
   $("box").textContent = box ? "撤去纸箱并重跑" : "前方放纸箱";
-  $("box").disabled = busy || !current;
+  $("box").disabled = busy || !current || !!lifeType;
   $("sensorInfo").textContent = box
     ? stamp(box.start)+" 放入 · "+stamp(box.end)+" 移走　"+runs.map((r,i)=>
       "0"+(i+1)+" "+(r.detected>=0 && r.frames[r.detected][1]<=at ? stamp(r.frames[r.detected][1])+" 发现" : "未发现")).join("　")
     : "360° 扫描 · 72 条射线　"+(current ? "按所选路线放置纸箱，三图同步测试" : "启动后可在机器人前方放置临时障碍");
+  paintScene(current);
   $("clock").textContent = stamp(at);
   $("time").max = duration || 1;
   $("time").value = at;
@@ -401,7 +402,7 @@ function start(box = null) {
   controls();
   paint();
   let pending = [];
-  const job = worker = new Worker("engine.js?v=h21");
+  const job = worker = new Worker(lifeType ? "scene-worker.js?v=life1" : "engine.js?v=life1");
   worker.onerror = () => {
     if(job!==worker)return;
     cancel();
@@ -443,7 +444,7 @@ function start(box = null) {
     }
   };
   worker.postMessage({
-    m, box,
+    m, box, settings:{type:lifeType,level:lifeLevel,seed:lifeSeed},
     ids: [0, 1, 2].map((i) => mode * 3 + i),
     seed: !mode ? null : source < 0 ? g.wall.map((x) => x + 1) : seeds[source],
   });
@@ -507,7 +508,7 @@ function report() {
   }
   beginDiagnosis();
   $("report").innerHTML =
-    '<section class="card" id="health"></section><div class="card"><div class="row spread"><h2>' +
+    sceneReport() + '<section class="card" id="health"></section><div class="card"><div class="row spread"><h2>' +
     (mode
       ? "熟悉后清扫 · " +
         (source < 0
