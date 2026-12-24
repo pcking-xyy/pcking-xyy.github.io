@@ -73,6 +73,7 @@ $("house").onchange = (e) => {
   tab(0);
 };
 function tab(n) {
+  placement=null;
   wallMode=0;stroke=drag=null;measure=null;erase=false;
   if (document.body.classList.contains("cover")) {
     document.body.classList.remove("cover");
@@ -334,7 +335,9 @@ function paint() {
   for (let i of group && !page ? [0, 1, 2] : [chosen]) {
     let r = page ? null : runs[i],
       j = r ? frame(r) : 0;
-    draw($("c" + i), m, g, r, j, view, page, sel);
+    const preview=page===1&&placement?.preview.length?{...m,a:m.a.concat(placement.preview)}:m;
+    draw($("c" + i), preview, g, r, j, view, page, sel);
+    if(page===1&&placement)paintPlacement($("c"+i));
     const intent = r && (r.frames[j][7] || (j === r.frames.length-1 ? r.reason : "重新规划"));
     $("cap" + i).innerHTML =
       group && !page

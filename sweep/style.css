@@ -912,3 +912,18 @@ nav{gap:clamp(4px,1vw,18px)}
 #bookPages.large canvas{width:1040px;max-width:none}
 @media(max-width:1150px){nav button{padding:8px}.bar{height:auto;padding:10px 0}.homePath button{gap:10px;padding:14px}}
 @media(max-width:760px){.homePath{grid-template-columns:1fr}.homePath button+button{border-left:none;border-top:1px solid #dce6df}.homePath button{padding:10px 15px;font-size:15px}.homePath small{display:inline;margin-left:10px;font-size:11px}.homePath b{font-size:16px}nav{gap:0}nav button{font-size:12px;padding:7px 2px}nav .bookEntry{padding:6px 4px}.bookTools{padding:12px}#bookPages{padding:7px}}
+
+#wallBar .placementEntry,#tools .placementEntry{color:#076854;background:#e0f3ea;border:1px solid #88bba8;font-weight:600}
+#placementBar{margin-top:10px;padding:12px;border:1px solid #b9dacb;border-radius:13px;background:#eff8f2;scroll-margin:12px}
+#placementBar .row{gap:6px}
+#placementBar>.row+.row{margin-top:8px}
+#placementBar button,#placementBar select,#placementBar input[type=number]{font-size:13px;padding:6px 10px}
+#placeCount{width:70px}
+#placementBar .picked{border-color:#128769;color:#076854;background:#dbf0e6}
+#placementBar .density{display:flex;align-items:center;gap:6px;font-size:13px}
+#densityValue{min-width:32px}
+#placementBar #placeInfo{color:#326153}
+.editing:has(#placementBar:not([hidden])) #wallBar small{display:none}
+@media(max-width:620px){#placementBar{padding:8px}#placementBar button,#placementBar select{padding:6px;font-size:12px}}
+
+#workspace:not(.editing) #placementBar{display:none}

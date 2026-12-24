@@ -9,7 +9,8 @@ function saveEdit() {
   undoStack.push(snapshot());
   if (undoStack.length > 30) undoStack.shift();
 }
-function commit() {
+function commit(keepPlacement=false) {
+  if(!keepPlacement)placement=null;
   saveDraft();
   cancel();
   source = -1;
@@ -20,12 +21,14 @@ function commit() {
   msg(g.total ? "" : "充电座位置不可通行，请将它拖到空旷处。");
 }
 function editor() {
+  if(measure||sel||wallMode)placement=null;
   wallBar();
   $("panel").innerHTML =
     (src ? reviewControls() : connectivity()+(m.labels.length?btn("修改房间名","renameRooms()","link"):"")) +
     '<div class="row spread"><h2>家具与障碍物</h2>' +
     btn("撤销", "undo()", "link") +
     '</div><p>点击添加，再拖动到指定位置。选中后按 Delete 删除，按 Ctrl + Z 撤销。</p><details><summary>编辑快捷键</summary><p>Delete / Backspace 删除 · R 旋转<br>Ctrl + D 复制 · Ctrl + Z 撤销<br>方向键移动一格 · Esc 取消选中<br>Mac 可用 ⌘ 代替 Ctrl。</p></details><div class="row" id="tools">' +
+    btn("连续放置 / 批量生成","openPlacement()","placementEntry")+
     Object.keys(sizes)
       .filter((k) => k !== "充电座")
       .map((k) => btn(k, "addObject('" + k + "')"))
@@ -161,6 +164,7 @@ function copySelected() {
 }
 const arrows = {ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0]};
 document.addEventListener("keydown", e => {
+  if(page===1 && placement && e.key==="Escape" && !document.querySelector("dialog[open]")){e.preventDefault();setWallMode(0);return;}
   if (page !== 1 || document.body.classList.contains("cover") || drag ||
       document.querySelector("dialog[open]") || e.defaultPrevented || e.isComposing ||
       e.altKey || e.shiftKey || e.target.isContentEditable ||
@@ -168,7 +172,7 @@ document.addEventListener("keydown", e => {
   const key = e.key.toLowerCase();
   const modified = e.ctrlKey || e.metaKey;
   if (!modified && key === "escape") {
-    wallMode=0;stroke=null;
+    placement=null;wallMode=0;stroke=null;
     sel = measure = null;
     erase = false;
     msg();
@@ -255,6 +259,7 @@ function bindCanvas() {
     let [x, y] = point(e);
     if (measure) return measurePoint(x, y);
     if (!e.isPrimary || e.button!==0)return;
+    if(placement)return placementDown(cv,e,x,y);
     if(wallMode){
       const start=wallPoint([x,y]);
       stroke={start,end:start};
@@ -272,8 +277,10 @@ function bindCanvas() {
     editor();
     paint();
   };
+  cv.onpointerleave=()=>{if(placement?.hover){placement.hover=null;paint();}};
   cv.onpointermove = (e) => {
     if(!e.isPrimary)return;
+    if(placement)return placementMove(cv,point(e));
     if(stroke){
       stroke.end=wallPoint(point(e));
       return wallPreview(cv);
@@ -288,6 +295,7 @@ function bindCanvas() {
   };
   cv.onpointerup = cv.onpointercancel = (e) => {
     if(!e.isPrimary)return;
+    if(placement)return placementUp(e,point(e));
     if(stroke){
       if(e.type==="pointercancel"){stroke=null;return paint();}
       stroke.end=wallPoint(point(e));

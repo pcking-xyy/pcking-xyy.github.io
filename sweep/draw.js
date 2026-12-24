@@ -219,6 +219,36 @@ function draw(canvas, m, g, r, idx, view, edit, sel, time=at, resolution=15) {
           );
         }
       }
+      if(t==="拖鞋"){
+        for(const dx of [.03,.54]){
+          rect(w*dx,h*.04,w*.43,h*.92,"#265e79",w*.2);
+          rect(w*(dx+.04),h*.12,w*.35,h*.72,"#a2d6e7",w*.18);
+          rect(w*dx,h*.23,w*.43,h*.29,"#3883ad",w*.09);
+        }
+      }
+      if(t==="电线"){
+        c.shadowColor="transparent";
+        line(0,h/2,w,h/2,"#36364d",Math.min(.38,h*.55));
+        for(const dx of [0,.79])rect(w*dx,.1*h,w*.21,h*.8,"#45465d",.1);
+        rect(.81*w,.2*h,.05*w,.6*h,"#ffb24b");
+      }
+      if(t==="玩具"){
+        tile("#d85335",.24);
+        for(const px of [.28,.72])for(const py of [.28,.72])
+          dot(px*w,py*h,Math.min(w,h)*.135,"#ffbe65","#a94324");
+      }
+      if(t==="宠物碗"){
+        const r=Math.min(w,h)/2;
+        dot(w/2,h/2,r*.95,"#16968b","#165451");
+        dot(w/2,h/2,r*.75,"#fff4d9");
+        dot(w/2,h/2,r*.55,"#ad623e");
+      }
+      if(t==="垃圾桶"){
+        tile("#516071",.65);
+        rect(.09*w,.1*h,.82*w,.8*h,"#9baeb5",.4);
+        rect(.28*w,.38*h,.44*w,.23*h,"#465965",.18);
+        rect(.28*w,.87*h,.44*w,.13*h,"#263546",.1);
+      }
       if (t === "纸箱") {
         tile("#c5894e", 0.12);
         rect(w * 0.4, 0, w * 0.2, h, "#ffe0aa");

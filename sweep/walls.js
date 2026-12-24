@@ -2,7 +2,8 @@ let wallMode=0, stroke=null;
 const wallTools=["选择","直线墙","框房间","开门","橡皮擦"];
 function wallBar(){
   $("wallBar").innerHTML='<div class="row">'+wallTools.map((label,i)=>
-    btn(label,"setWallMode("+i+")",wallMode===i&&!measure?"green":"")).join("")+
+    btn(label,"setWallMode("+i+")",wallMode===i&&!measure&&!placement?"green":"")).join("")+
+    btn("＋ 快速布置","openPlacement()",placement?"green":"placementEntry")+
     btn("↶ 撤销","undo()")+(src?btn("提取双线墙","traceWalls()"):"")+btn("清空墙线","clearWalls()","link")+
     "</div><small>"+(measure?"点选标定线两端": [
       "W 画墙 · B 框房间 · D 开门 · E 擦墙 · Esc 返回选择",
@@ -11,8 +12,10 @@ function wallBar(){
       "点墙开约 0.8 米的门，也可以沿墙拖出需要的宽度。",
       "沿墙拖动擦除，保留家具。Ctrl + Z 撤销上一步。"
     ][wallMode])+"</small>";
+  renderPlacement();
 }
 function setWallMode(i){
+  placement=null;
   wallMode=i;
   stroke=sel=measure=drag=null;
   erase=false;
