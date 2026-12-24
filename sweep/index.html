@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>扫扫我家 · 清扫仿真实验室</title>
-    <link rel="stylesheet" href="style.css?v=ins1" />
+    <link rel="stylesheet" href="style.css?v=w29" />
     <link rel="icon" href="data:," />
   </head>
   <body class="cover">
@@ -131,6 +131,10 @@
         人工智能 · 第 34 章　 /　夏杨阳　<span>本机仿真　·　仅供教学</span>
       </footer>
     </main>
+    <dialog id="week" aria-labelledby="weekTitle">
+      <div class="fitHeader"><div><small>扫扫我家　 /　家庭实验室</small><h2 id="weekTitle">一周家庭生活模拟</h2></div><button onclick="closeWeek()">关闭</button></div>
+      <div class="labBody" id="weekBody"></div>
+    </dialog>
     <dialog id="lab" aria-labelledby="labTitle">
       <div class="fitHeader"><div><small>扫扫我家　 /　家庭实验室</small><h2 id="labTitle"></h2></div><button onclick="closeLab()">关闭</button></div>
       <div class="labBody"><div class="tabs"><button onclick="openLab(0)">布局优化</button><button onclick="openLab(1)">灰尘仿真</button></div>
@@ -222,9 +226,10 @@
     <script src="height.js?v=guide1"></script>
     <script src="scenes.js?v=life1"></script>
     <script src="life.js?v=life1"></script>
-    <script src="lab.js?v=ins1"></script>
+    <script src="lab.js?v=w29"></script>
     <script src="insight.js?v=ins1"></script>
-    <script src="app.js?v=ins1"></script>
+    <script src="week.js?v=w29"></script>
+    <script src="app.js?v=w29"></script>
     <script src="parse.js?v=life1"></script>
     <script src="ruler.js?v=life1"></script>
     <script src="walls.js?v=life1"></script>

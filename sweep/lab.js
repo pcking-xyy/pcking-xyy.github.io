@@ -1,6 +1,6 @@
 let labMode,labWorker,labLocks,labOptions,labSelected,labDust,labPen,labView,labUndo,labOutside;
 function labLinks(){
-  return '<div class="labLinks">'+btn("布局优化","openLab(0)")+btn("灰尘仿真","openLab(1)")+'</div>';
+  return '<div class="labLinks">'+btn("布局优化","openLab(0)")+btn("灰尘仿真","openLab(1)")+btn("一周模拟","openWeek()")+'</div>';
 }
 function closeLab(){
   labWorker?.terminate();labWorker=null;

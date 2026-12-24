@@ -1,20 +1,20 @@
 if (typeof importScripts === "function") importScripts("world.js?v=h21");
 if (typeof require === "function") global.raster = require("./world.js").raster;
-function run(m, id, seed, box = null, script = null) {
+function run(m, id, seed, box = null, script = null, continuation = null) {
   const { N, W, H, unit, wall, dock, offset, brush, dirs, total, valid } =
     raster(m);
   if (!total) throw Error("请把充电座移到有足够空间的地面");
   let known = seed ? Uint8Array.from(seed) : new Uint8Array(N),
     blocked = new Uint8Array(N),
     seenAt = new Int32Array(N).fill(-1),
-    counts = new Uint16Array(N),
+    counts = continuation ? Uint16Array.from(continuation) : new Uint16Array(N),
     last = new Int32Array(N).fill(-2);
   let frames = [],
     events = [],
     p = dock,
     t = 0,
     turns = 0,
-    area = 0,
+    area = continuation ? counts.reduce((n,x)=>n+Number(x>0),0) : 0,
     hits = 0,
     delta = 0,
     back = false,

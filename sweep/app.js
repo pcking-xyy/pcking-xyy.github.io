@@ -439,7 +439,7 @@ function start(box = null, script = null) {
     runs = pending;
     if (!mode) seeds = runs.map((r) => r.known);
     duration = Math.max(...runs.map((r) => r.frames.at(-1)[1]));
-    playing = page === 0 && !$("lab").open && !$("fit").open && !box && !$("challenge").open && !$("loadingPlan").open && !document.body.classList.contains("cover");
+    playing = page === 0 && !$("week").open && !$("lab").open && !$("fit").open && !box && !$("challenge").open && !$("loadingPlan").open && !document.body.classList.contains("cover");
     if (box) {
       at = box.start;
       msg("已暂停在纸箱出现时。建议用 1× 或 10× 观察绕行，30 秒后移走纸箱。");

@@ -847,3 +847,38 @@ body:not(.cover) #welcome,.cover main>:is(.top,#workspace,#stats,#report,#notice
 #insight .lifeLog{max-height:118px}
 #panel .tabs button{padding:8px 4px;font-size:13px}
 @media(max-width:620px){.decisionGrid{grid-template-columns:108px 1fr;gap:8px}#intentText{font-size:14px}#gapStatus{font-size:12px}}
+
+#week{width:min(1020px,96vw);max-width:none;max-height:94dvh;padding:0;border-radius:20px;background:#f9fbf7}
+#weekTitle{color:white;margin:6px 0 0}
+#week .guideGrid article{min-width:0}
+#weekError{color:#a54022}
+.weekFields,.weekDays,.weekChoices,.weekBars{display:grid;gap:8px}
+.weekFields{grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
+.weekFields label{font-size:13px;color:#42695e;min-width:0}
+.weekFields input,.weekFields select{display:block;width:100%;margin-top:5px;min-width:0;padding:8px}
+.weekDays,.weekBars{grid-template-columns:repeat(7,minmax(0,1fr))}
+.weekDays label{cursor:pointer;text-align:center;position:relative}
+.weekDays input{position:absolute;opacity:0}
+.weekDays span{display:block;background:white;border-radius:8px;padding:9px 0;font-size:13px}
+.weekDays input:checked+span{background:#0b705a;color:white}
+.weekDays input:focus-visible+span{outline:2px solid #d89518}
+.weekChoices{grid-template-columns:repeat(auto-fit,minmax(148px,1fr))}
+.weekChoices button{text-align:left;padding:12px;white-space:normal}
+.weekChoices small{display:block;line-height:1.6;margin-top:5px}
+.weekChoices button.active,.weekBars button[aria-pressed=true]{background:#e2f4eb;border-color:#148566;color:#09644f}
+.weekBars button{display:flex;justify-content:end;flex-direction:column;align-items:center;font-size:13px;padding:8px 0;gap:6px}
+.weekBars i{width:50%;background:#dda049;border-radius:5px 5px 0 0}
+.weekBars button[aria-pressed=true] i{background:#118769}
+.weekTrip{border-top:1px solid #c3d7dd;padding-top:12px}
+#week summary{color:#076853;cursor:pointer}
+#weekProgress{width:100%;accent-color:#0a795e}
+.labLinks button{padding:9px 4px}
+@media(max-width:580px){
+.weekDays,.weekBars{gap:3px}
+.weekChoices{grid-template-columns:1fr 1fr}
+.weekBars small{font-size:10px}
+#weekTitle{font-size:19px}
+#week .guideGrid article{padding:12px}
+}
+
+.weekBars button small:last-child{min-height:4.5em;line-height:1.5}
