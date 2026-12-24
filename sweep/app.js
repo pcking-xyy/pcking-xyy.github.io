@@ -154,11 +154,7 @@ function controls() {
         ),
       )
       .join("") +
-    '<div class="hardware"><label>机身直径<select id="diameter" onchange="hardware(this.id,+this.value)">' +
-    [30,35,40].map(x=>opt(x+" cm",x)).join("") +
-    '</select></label><label>探测距离<select id="range" onchange="hardware(this.id,+this.value)">' +
-    [0.8,1.45,2.5].map(x=>opt(x+" m",x)).join("") +
-    '</select></label></div>' +
+    machineControls() +
     btn(
       busy
         ? "正在计算三条路线…"
@@ -188,12 +184,14 @@ function controls() {
   }
 }
 function hardware(key,value) {
+  if(m[key]===value)return;
   m[key] = value;
+  if(key==="height"||key==="margin"){seeds=[];source=-1;}
   saveDraft();
   cancel();
   g = raster(m);
   tab(0);
-  msg(g.total ? "参数已更新，请重新仿真。已有探索图仍可选用。" : "机身空间不足，请移动充电座或缩小直径。");
+  msg(g.total ? "参数已更新，请重新仿真。净空条件改变时需重新探索。" : "机身空间不足，请移动充电座或缩小直径。");
 }
 function placeBox() {
   if (busy) return;
@@ -250,6 +248,7 @@ function setMode(i) {
 }
 function layer(i) {
   view = i;
+  controls();
   paint();
 }
 function rebuild() {
@@ -315,7 +314,7 @@ function paint() {
           ...(layoutAudit().isolated.length ? [["#eead55","不连通"]] : []),
           ["#008465", "选中"],
         ]
-      : [
+      : view===3 ? [["#299e74","可进入"],["#e8bb39","余量不足 1 cm"],["#d55359","净空不足"],["#ed8c32","通道受限"],["#34424a","封闭 / 支脚"]] : [
           ["#14795a", "机器人"],
           ["#80ceb7", "已清扫"],
           [view === 1 ? "#e99541" : view === 2 ? "#00a9bd" : colors[chosen], ["清扫路径","重复清扫","探测射线"][view]],
@@ -402,7 +401,7 @@ function start(box = null) {
   controls();
   paint();
   let pending = [];
-  const job = worker = new Worker("engine.js");
+  const job = worker = new Worker("engine.js?v=h21");
   worker.onerror = () => {
     if(job!==worker)return;
     cancel();

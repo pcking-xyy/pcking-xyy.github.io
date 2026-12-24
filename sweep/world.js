@@ -31,8 +31,18 @@ const sizes = {
   橱柜: [7, 18],
   充电座: [3, 3],
 };
+const gaps={床:10,沙发:12,茶几:25,餐桌:70,椅子:40,电视柜:8,衣柜:0,橱柜:0,书桌:65};
+function clearance(o,plan){
+  if(!o.under)return -Infinity;
+  return Math.round(((o.gap??gaps[o.k]??0)-(plan.height??9.5)-(plan.margin??.5))*100)/100;
+}
+function feet(o){
+  const inset=Math.min(o.inset||0,Math.floor((Math.min(o.w,o.h)-1)/2));
+  return [o.x+inset,o.x+o.w-1-inset].flatMap(x=>
+    [o.y+inset,o.y+o.h-1-inset].map(y=>[x,y]));
+}
 function item(k, x, y, w = sizes[k][0], h = sizes[k][1]) {
-  return { k, x, y, w, h, angle: 0, under: k === "餐桌" || k === "书桌" };
+  return { k, x, y, w, h, angle: 0, under: gaps[k]>0, gap:gaps[k] };
 }
 function sample(n = 0) {
   let W = 92,
@@ -125,15 +135,17 @@ function raster(m) {
         )
           wall[j * W + i] = 1;
   }
-  for (let { x, y, w, h, k, under } of a) {
+  const beneath=new Uint8Array(N);
+  for (const o of a) {
+    const {x,y,w,h,k}=o;
     if (k === "充电座") {
       dock = (y + 1) * W + x + 1;
       continue;
     }
     if (k === "地毯") continue;
-    if (under) {
-      for (let i of [x, x + w - 1])
-        for (let j of [y, y + h - 1]) fill(i, j, 1, 1);
+    if (clearance(o,m)>=0) {
+      for(let j=y;j<y+h;j++)beneath.fill(1,j*W+x,j*W+x+w);
+      for(const [i,j] of feet(o)) fill(i,j,1,1);
     } else fill(x, y, w, h, k === "盆栽");
   }
   const r = (m.diameter ?? 35) / 200 / unit,
@@ -185,6 +197,7 @@ function raster(m) {
     unit,
     wall,
     dock,
+    beneath,
     radius: r,
     offset,
     brush,
@@ -258,4 +271,4 @@ function auditLayout(plan,grid){
   return {isolated,open:!!out[dock],invalid:!grid.total};
 }
 if (typeof module !== "undefined")
-  module.exports = { sample, raster, houses, names, sensorRays, boxCells, exteriorCells, auditLayout };
+  module.exports = { sample, raster, houses, names, sensorRays, boxCells, exteriorCells, auditLayout, clearance, feet, item };

@@ -66,8 +66,9 @@ function draw(canvas, m, g, r, idx, view, edit, sel, time=at, resolution=15) {
     c.shadowOffsetX = k * 0.23;
   };
   const pose=r && robotPose(r,idx,time,g);
+  const activeFurniture=pose&&a.find(o=>clearance(o,m)>=0 && pose.x>=o.x && pose.x<o.x+o.w && pose.y>=o.y && pose.y<o.y+o.h);
   const cached=r && mapBases.get(canvas);
-  if(cached && cached.run===r){
+  if(cached && cached.run===r && cached.activeFurniture===activeFurniture && cached.view===view){
     c.drawImage(cached.base,0,0,u/k,v/k);
   }else{
     const wood = "#d2a779",
@@ -103,6 +104,7 @@ function draw(canvas, m, g, r, idx, view, edit, sel, time=at, resolution=15) {
     for (let o of a) {
       let { x, y, w, h, k: t, angle } = o;
       c.save();
+      if(o===activeFurniture)c.globalAlpha=.36;
       c.translate(x + w / 2, y + h / 2);
       c.rotate((angle * Math.PI) / 180);
       if (angle % 180) [w, h] = [h, w];
@@ -228,6 +230,16 @@ function draw(canvas, m, g, r, idx, view, edit, sel, time=at, resolution=15) {
       }
       c.restore();
     }
+    if(view===3 && !edit || edit && sel?.under){
+      for(const o of a){
+        if(!Object.hasOwn(gaps,o.k) || (edit && sel!==o))continue;
+        const delta=clearance(o,m);
+        const color=!o.under?"#34424a":delta<0?"#d55359":!canEnter(o,g)?"#ed8c32":delta<1?"#e8bb39":"#299e74";
+        rect(o.x,o.y,o.w,o.h,color+"80",.15,color);
+        if(o.under)for(const [x,y] of feet(o))rect(x,y,1,1,"#243940");
+        if(o.w>=5 && o.h>=3)txt(o.x+o.w/2,o.y+o.h/2,o.under?o.gap+"":"封闭","#102d2c",1.55);
+      }
+    }
     if (edit && m.neural) {
       for (let o of m.windows) rect(o.x, o.y, o.w, o.h, "#39a3ecaa");
       for (let o of m.openings) rect(o.x, o.y, o.w, o.h, "#08b78b99");
@@ -260,7 +272,7 @@ function draw(canvas, m, g, r, idx, view, edit, sel, time=at, resolution=15) {
       base.width=u;
       base.height=v;
       base.getContext("2d").drawImage(canvas,0,0);
-      mapBases.set(canvas,{base,run:r});
+      mapBases.set(canvas,{base,run:r,activeFurniture,view});
     }
   }
   let bot = g.dock;
@@ -277,7 +289,7 @@ function draw(canvas, m, g, r, idx, view, edit, sel, time=at, resolution=15) {
           last[i] = j;
         }
     }
-    for (let i = 0; i < g.N; i++) {
+    if(view!==3)for (let i = 0; i < g.N; i++) {
       if (r.seenAt[i] === -1 || r.seenAt[i] > idx)
         rect(i % W, (i / W) | 0, 1, 1, "#33445266");
       else if (ct[i] && !g.wall[i])

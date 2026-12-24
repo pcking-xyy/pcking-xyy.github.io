@@ -19,13 +19,13 @@ function matchHome(){
   $("fit").scrollTop=0;
   $("fitHeading").textContent="正在为你试扫";
   draw($("fitPlan"),m,g,null,0,0,false,null,0,5);
-  $("fitHouse").textContent=(layoutName||(m.n<0?"我的户型":houses[m.n]))+"　·　3 种直径 × 3 档探测距离 × 6 种算法";
+  $("fitHouse").textContent=(layoutName||(m.n<0?"我的户型":houses[m.n]))+"　·　3 种直径 × 3 种高度 × 3 档探测距离 × 6 种算法";
   if(layoutAudit().open)return checkFit("外墙有缺口，或充电座位于室外。请先检查外墙与起点，避免把室外面积算进推荐。");
-  const key=JSON.stringify({...m,diameter:0,range:0});
+  const key=JSON.stringify({...m,diameter:0,height:0,range:0});
   if(fitData?.key===key)return showFit();
   $("fitExit").textContent="取消测试";
-  $("fitBody").innerHTML='<progress max="54" value="0" id="fitProgress"></progress><p id="fitStep">正在准备户型…</p><small>在本机逐组模拟。首次探索从空白地图开始，熟悉后清扫使用完整地图。两组均不放临时纸箱。</small>';
-  const job=fitJob=new Worker("match-worker.js");
+  $("fitBody").innerHTML='<progress max="162" value="0" id="fitProgress"></progress><p id="fitStep">正在准备户型…</p><small>在本机逐组模拟。首次探索从空白地图开始，熟悉后清扫使用完整地图。两组均不放临时纸箱。</small>';
+  const job=fitJob=new Worker("match-worker.js?v=h21");
   function fail(message){
     if(job!==fitJob)return;
     job.terminate();
@@ -44,7 +44,7 @@ function matchHome(){
       return;
     }
     $("fitProgress").value=data.count;
-    $("fitStep").textContent=data.count+" / 54　·　"+data.diameter+" cm　·　"+data.range+" m　·　"+names[data.id];
+    $("fitStep").textContent=data.count+" / 162　·　直径 "+data.diameter+" cm　·　高度 "+data.height+" cm　·　"+data.range+" m　·　"+names[data.id];
   };
   job.postMessage(m);
 }
@@ -54,6 +54,7 @@ function showFit(){
   $("fitHeading").textContent=layoutName||(m.n<0?"我的户型":houses[m.n]);
   $("fitHouse").textContent=valid+" 组有效测试　 /　对比基准 "+areaText(fitData.common);
   $("fitBody").innerHTML=
+    '<small>预设直径 30 / 35 / 40 cm，机身高度 8 / 9.5 / 11 cm，安全余量 '+(m.margin??.5)+' cm。请实测家具净空，默认值仅供演示。</small>'+
     (m.n<0&&!m.calibrated?'<p class="warning">图纸未标定，尺寸和面积仅为估计。请先在户型编辑中核对全宽，再参考配置。</p>':"")+
     (layoutAudit().isolated.length?'<p class="warning">当前机身无法到达部分区域。请确认门洞没有漏画。</p>':"")+
     '<div class="fitTitle"><h3>为你推荐</h3><span id="fitGate"></span></div><div id="fitCards"></div>'+
@@ -63,8 +64,8 @@ function showFit(){
     '</details><details id="fitRows"><summary>查看配置明细（'+valid+' 组）</summary>'+
     '<select aria-label="查看测配模式" onchange="fitMode=+this.value;fitTable()">'+
     opt("首次探索",0)+opt("熟悉后清扫",1)+'</select><div id="fitTable" class="scroll"></div></details>'+
-    '<small class="fitNote">'+(valid<54?"有 "+(54-valid)+" 组无法从充电座出发，已排除。":"")+
-    '覆盖率以三种机身可扫范围的并集为基准，回放按单机可扫范围计算。结果仅供选购参考，不对应具体品牌机型。</small>';
+    '<small class="fitNote">'+(valid<162?"有 "+(162-valid)+" 组无法从充电座出发，已排除。":"")+
+    '覆盖率以九种尺寸可扫范围的并集为基准，回放按单机可扫范围计算。结果仅供选购参考，不对应具体品牌机型。</small>';
   $("fitBody").querySelector("select").value=fitMode;
   rankFit();
 }
@@ -89,8 +90,13 @@ function rankFit(){
     const head='<article><div class="fitMode"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none">'+symbol+'</svg>'+(i?"熟悉后清扫":"首次探索")+'<small>'+(i?"完整地图":"空白地图")+'</small></div>';
     if(!best.ok)return head+'<h3>'+(sum?"没有配置达到 "+gate+"%":"请设置非零权重")+'</h3><p>最高覆盖率 '+num(best.coverage)+'%，实扫 '+areaText(best.area)+'。</p></article>';
     const tied=rows.filter(r=>Math.abs(r.pts-best.pts)<1e-8 && r.ok);
-    const ranges=tied.filter(r=>r.diameter===best.diameter && r.id===best.id && r.area===best.area && r.seconds===best.seconds && r.energy===best.energy).map(r=>r.range).sort((a,b)=>a-b);
-    const diameters=[30,35,40].filter(d=>ranges.every(range=>tied.some(r=>r.diameter===d&&r.range===range&&r.id===best.id&&r.area===best.area&&r.seconds===best.seconds&&r.energy===best.energy)));
+    const ranges=tied.filter(r=>r.height===best.height && r.diameter===best.diameter && r.id===best.id && r.area===best.area && r.seconds===best.seconds && r.energy===best.energy).map(r=>r.range).sort((a,b)=>a-b);
+    const diameters=[30,35,40].filter(d=>ranges.every(range=>tied.some(r=>r.height===best.height&&r.diameter===d&&r.range===range&&r.id===best.id&&r.area===best.area&&r.seconds===best.seconds&&r.energy===best.energy)));
+    const heights=[8,9.5,11].filter(h=>diameters.every(d=>ranges.every(range=>tied.some(r=>r.height===h && r.diameter===d && r.range===range && r.id===best.id && r.area===best.area && r.seconds===best.seconds && r.energy===best.energy))));
+    const heightBars=[8,9.5,11].map(h=>{
+      const row=rows.find(r=>r.height===h && r.range===best.range && r.id===best.id && r.diameter===best.diameter);
+      return '<div class="fitBar'+(heights.includes(h)?' picked':'')+'"><span>'+h+' cm</span><div><i style="width:'+(row?100*row.area/fitData.common:0)+'%"></i></div><b>'+(row?areaText(row.area):'无法出发')+'</b></div>';
+    }).join("");
     const bars=[30,35,40].map(d=>{
       const maximum=Math.max(-1,...rows.filter(r=>r.diameter===d).map(r=>r.area));
       const width=Math.max(0,maximum)/fitData.common*100;
@@ -98,24 +104,29 @@ function rankFit(){
     }).join("");
     return head+'<div class="fitMain"><div><h3>'+names[best.id]+'</h3>'+
       '<div>机身直径　<b>'+diameters.join(" / ")+' cm</b></div>'+
+      '<div>机身高度　<b>'+heights.join(" / ")+' cm</b></div>'+
       '<div>探测距离　<b>'+ranges.join(" / ")+' m</b></div></div>'+
       '<div class="fitRing" style="--pct:'+best.coverage+'%"><div><b>'+Number(best.coverage.toFixed(1))+'%</b><small>覆盖率</small></div></div></div>'+
       '<div class="fitMetrics">'+[["实扫面积",areaText(best.area)],["用时",stamp(best.seconds)],["估算耗电",num(best.energy)+"%"]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join("")+'</div>'+
-      '<div class="fitCaption">各直径最大实扫面积</div>'+bars+
+      '<div class="fitCaption">仅改变高度 · 各档实扫面积</div>'+heightBars+
+      '<small>推荐组合扫到家具底部 '+areaText(best.below)+'</small>'+
+      '<details><summary>各直径最大实扫面积</summary>'+bars+'</details>'+
       '<div class="fitReason">'+best.reason+' · '+(tied.length>1?tied.length+" 组并列第一":"综合得分第一")+' · '+best.pts.toFixed(2)+' 分</div>'+
-      btn('<span>▶　应用并回放</span><span>'+best.diameter+' cm · '+best.range+' m</span>',"replayFit("+fitRank.indexOf(best)+")","fitPlay")+'</article>';
+      btn('<span>▶　应用并回放</span><span>'+best.diameter+' × '+best.height+' cm · '+best.range+' m</span>',"replayFit("+fitRank.indexOf(best)+")","fitPlay")+'</article>';
   }).join("");
   fitTable();
 }
 function fitTable(){
-  $("fitTable").innerHTML="<table><thead><tr>"+["直径","探测","算法","实扫","覆盖率","用时","耗电","状态","得分",""].map(x=>"<th>"+x+"</th>").join("")+
+  $("fitTable").innerHTML="<table><thead><tr>"+["直径","高度","探测","算法","实扫","覆盖率","用时","耗电","状态","得分",""].map(x=>"<th>"+x+"</th>").join("")+
     "</tr></thead><tbody>"+fitRank.map((r,i)=>Math.floor(r.id/3)!==fitMode?"":"<tr>"+
-    [r.diameter+" cm",r.range+" m",names[r.id],areaText(r.area),num(r.coverage)+"%",stamp(r.seconds),num(r.energy)+"%",r.reason,r.ok?r.pts.toFixed(2):r.coverage<gate?"未达标":"—",btn("回放","replayFit("+i+")","link")].map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
+    [r.diameter+" cm",r.height+" cm",r.range+" m",names[r.id],areaText(r.area),num(r.coverage)+"%",stamp(r.seconds),num(r.energy)+"%",r.reason,r.ok?r.pts.toFixed(2):r.coverage<gate?"未达标":"—",btn("回放","replayFit("+i+")","link")].map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
 }
 function replayFit(i){
   const r=fitRank[i];
   closeFit();
   cancel();
+  if((m.height??9.5)!==r.height)seeds=[];
+  m.height=r.height;
   m.diameter=r.diameter;
   m.range=r.range;
   g=raster(m);
@@ -127,5 +138,5 @@ function replayFit(i){
   saveDraft();
   tab(0);
   start();
-  msg("已应用 "+r.diameter+" cm · "+r.range+" m · "+names[r.id]+"。回放按该机身自身可扫面积计算覆盖率。");
+  msg("已应用直径 "+r.diameter+" cm · 高度 "+r.height+" cm · "+r.range+" m · "+names[r.id]+"。回放按该机身自身可扫面积计算覆盖率。");
 }

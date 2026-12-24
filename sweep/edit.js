@@ -72,11 +72,7 @@ function editor() {
               ? btn("中间开门", "door()")
               : "") +
             "</div>" +
-            (["床", "沙发", "椅子", "餐桌", "书桌", "茶几"].includes(sel.k)
-              ? '<label><input type="checkbox" ' +
-                (sel.under ? "checked" : "") +
-                ' onchange="saveEdit();sel.under=this.checked;commit()">底部可通过，仅避开四脚</label>'
-              : "")
+            furniturePanel()
           : "<p>请将起点放在空地上。</p>")
       : "") +
     '<hr><label>图纸全宽（米） <input type="number" step=".1" value="' +
@@ -141,6 +137,7 @@ function resizeObj(i, x) {
   saveEdit();
   sel[i ? "h" : "w"] = x;
   clamp(sel);
+  if(sel.inset)sel.inset=Math.min(sel.inset,Math.floor((Math.min(sel.w,sel.h)-1)/2));
   commit();
 }
 function copySelected() {

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>扫扫我家 · 清扫仿真实验室</title>
-    <link rel="stylesheet" href="style.css?v=report2" />
+    <link rel="stylesheet" href="style.css?v=h21" />
     <link rel="icon" href="data:," />
   </head>
   <body class="cover">
@@ -84,7 +84,7 @@
             <h2 id="mapTitle"></h2>
             <div id="layers" class="tabs">
               <button onclick="layer(0)">路径</button
-              ><button onclick="layer(1)">热力图</button><button onclick="layer(2)">感知</button>
+              ><button onclick="layer(1)">热力图</button><button onclick="layer(2)">感知</button><button onclick="layer(3)">空间适配</button>
             </div>
           </div>
           <div id="saveRow" class="row"><button onclick="saveLayout()">保存户型</button><small id="saveHint" role="status">Ctrl + S 保存到本机</small></div>
@@ -178,6 +178,8 @@
       </p>
       <h3>怎么测试避障？</h3>
       <p>切换到感知图，按 1× 或 10× 播放。点「前方放纸箱」，系统在当前选中算法的未来路线寻找空地，三台机器人同步重跑。红色纸箱存在 30 秒，感知或接触后避让，完全受阻时等待。临时障碍不写入下轮地图。改变机身直径会影响可达面积，请在同一组参数下比较成绩。</p>
+      <h3>如何判断能否钻进家具底部？</h3>
+      <p>在户型编辑中选择家具，设置支撑结构和底部净空。机身高度加安全余量不超过净空时，还需避开支脚并从起点到达。空间适配图中的数字为净空厘米数，黄色表示扣除安全余量后不足 1 cm。模拟采用四个栅格支脚，不考虑倾斜和悬垂物。</p>
       <h3>怎样判定成绩？</h3>
       <p>
         以充电座出发可到达且刷头能扫到的格子为分母。重复率按刷头离开后再次扫过的格次计算。总分是覆盖率、100
@@ -185,7 +187,7 @@
         重复率、剩余时间比例、剩余电量和返航得分的加权平均，未达门槛不入榜。调权不改变路线。
       </p>
       <p>
-        默认直径 35 cm，速度 0.3 m/s，90° 转弯耗时 0.65 秒，预算 60 分钟。每米
+        默认高度 9.5 cm，安全余量 0.5 cm，默认直径 35 cm，速度 0.3 m/s，90° 转弯耗时 0.65 秒，预算 60 分钟。每米
         0.13、每次直角转向 0.045、每秒 0.006
         个模拟电量百分点。刷头和通行边界按网格近似。没有真机标定。
       </p>
@@ -194,23 +196,24 @@
         使用本机 ResNet34–UNet
         提取墙体、门窗，再用几何规则推断房间和家具候选。图标和名称需核对。模型不可用时改用轻量决策树。仅适合等比例俯视图，斜墙和复杂配色可能误识别。原图仅在本机处理，刷新后清空。布局草稿暂存在当前标签页，命名保存的户型可在「我的户型」删除。
       </p>
-      <a href="experiment.csv" download>下载样板房实验数据 ↗</a>　<a
+      <a href="experiment.csv" download>下载旧版样板房实验数据 ↗</a>　<a
         href="report.html"
         >查看研究报告 ↗</a
       >
     </dialog>
-    <script src="model.js"></script>
-    <script src="world.js"></script>
-    <script src="draw.js?v=lib1"></script>
-    <script src="health.js?v=lib1"></script>
-    <script src="app.js?v=match1"></script>
-    <script src="parse.js?v=lib1"></script>
-    <script src="ruler.js"></script>
-    <script src="walls.js?v=1"></script>
-    <script src="edit.js?v=lib1"></script>
-    <script src="challenge.js"></script>
-    <script src="library.js?v=1"></script>
-    <script src="match.js?v=report2"></script>
-    <script src="home.js?v=lib1"></script>
+    <script src="model.js?v=h21"></script>
+    <script src="world.js?v=h21"></script>
+    <script src="draw.js?v=h21"></script>
+    <script src="health.js?v=h21"></script>
+    <script src="height.js?v=h21"></script>
+    <script src="app.js?v=h21"></script>
+    <script src="parse.js?v=h21"></script>
+    <script src="ruler.js?v=h21"></script>
+    <script src="walls.js?v=h21"></script>
+    <script src="edit.js?v=h21"></script>
+    <script src="challenge.js?v=h21"></script>
+    <script src="library.js?v=h21"></script>
+    <script src="match.js?v=h21"></script>
+    <script src="home.js?v=h21"></script>
   </body>
 </html>

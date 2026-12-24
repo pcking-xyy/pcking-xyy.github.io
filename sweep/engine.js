@@ -1,4 +1,4 @@
-if (typeof importScripts === "function") importScripts("world.js");
+if (typeof importScripts === "function") importScripts("world.js?v=h21");
 if (typeof require === "function") global.raster = require("./world.js").raster;
 function run(m, id, seed, box = null) {
   const { N, W, H, unit, wall, dock, offset, brush, dirs, total, valid } =

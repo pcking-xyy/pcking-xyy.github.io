@@ -607,7 +607,9 @@ function pickDimension(n) {
 function changeGuess(k) {
   saveEdit();
   sel.k = k;
-  sel.under = ["餐桌", "书桌"].includes(k);
+  sel.under = gaps[k]>0;
+  sel.gap=gaps[k];
+  sel.inset=0;
   commit();
 }
 function removeGuesses() {

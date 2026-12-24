@@ -49,7 +49,7 @@ function showHome(){
   animateDemo();
   if(demoRun) return;
   draw($("demoMap"),demoPlan,demoGrid,null,0,0,false,null);
-  const w=demoWorker=new Worker("engine.js");
+  const w=demoWorker=new Worker("engine.js?v=h21");
   w.onmessage=({data})=>{
     if(w!==demoWorker || data==="done")return;
     if(!data.frames) return w.onerror();
