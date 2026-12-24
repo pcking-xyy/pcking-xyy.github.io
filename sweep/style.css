@@ -780,3 +780,11 @@ body:not(.cover) #welcome,.cover main>:is(.top,#workspace,#stats,#report,#notice
 .indexWhy{font-size:13px;line-height:1.65;color:var(--tone)}
 .indexScores>div{display:grid;grid-template-columns:1fr 1.55fr .8fr;font-size:12px;margin:7px 0;font-variant-numeric:tabular-nums}
 .indexScores b{text-align:right;color:var(--tone)}
+
+.modelGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;margin:12px 0}
+.modelGrid article{padding:15px;background:white;border:1px solid #dce8e1;border-radius:14px;font-size:14px}
+.modelGrid a,.modelList a{font-size:12px;color:#08775e}
+.modelGrid p,.modelNote{background:#e9f4ee;border-radius:10px;padding:10px 14px;color:#345e50;line-height:1.6;font-size:13px}
+.modelList>div{padding:12px 0;border-top:1px solid #dde7df;font-size:14px}
+.modelList strong{color:var(--tone)}
+.modelList{margin-top:14px}

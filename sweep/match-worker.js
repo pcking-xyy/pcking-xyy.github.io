@@ -1,24 +1,25 @@
 importScripts("engine.js?v=life1","scenes.js?v=life1");
-onmessage=({data:{plan,settings}})=>{
+onmessage=({data:{plan,settings,models}})=>{
   try {
     const script=settings.type?makeScene(plan,raster(plan),settings):null;
     const underneath=new Uint8Array(plan.W*plan.H);
     const union=new Uint8Array(plan.W*plan.H);
-    const grids=[30,35,40].flatMap(diameter=>[8,9.5,11].map(height=>{
+    const sizes=models||[30,35,40].flatMap(diameter=>[8,9.5,11].map(height=>({diameter,height})));
+    const grids=sizes.map(({diameter,height,model})=>{
       const grid=raster({...plan,diameter,height});
       grid.target.forEach((value,i)=>{union[i]|=value;underneath[i]|=value&&grid.beneath[i];});
-      return {diameter,height,grid};
-    }));
+      return {diameter,height,model,grid};
+    });
     const common=union.reduce((s,v)=>s+v,0);
-    if(!common)throw Error("三个尺寸都无法从充电座出发，请先移动充电座。");
+    if(!common)throw Error("所选机身都无法从充电座出发，请先移动充电座。");
     const rows=[];
     const cache=new Map();
-    for(const {diameter,height,grid} of grids){
+    for(const {diameter,height,model,grid} of grids){
       const geometry=diameter+"-"+grid.wall.join("");
       const seed=grid.wall.map(x=>x+1);
-      for(const range of [0.8,1.45,2.5]){
+      for(const range of models?[1.45]:[0.8,1.45,2.5]){
         for(let id=0;id<6;id++){
-          const row={diameter,height,range,id,total:grid.total};
+          const row={model,diameter,height,range,id,total:grid.total};
           if(grid.total){
             const key=geometry+"-"+range+"-"+id;
             if(!cache.has(key)){
@@ -37,6 +38,6 @@ onmessage=({data:{plan,settings}})=>{
         }
       }
     }
-    postMessage({common,rows,script,settings,under:underneath.reduce((n,x)=>n+x,0)});
+    postMessage({real:!!models,common,rows,script,settings,under:underneath.reduce((n,x)=>n+x,0)});
   }catch(error){postMessage({error:error.message});}
 };

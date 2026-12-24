@@ -11,7 +11,8 @@ function checkFit(message){
   $("fitBody").innerHTML='<p class="warning"></p>'+btn("检查户型","closeFit();tab(1)","green");
   $("fitBody").firstChild.textContent=message;
 }
-function matchHome(){
+function matchHome(real=false){
+  const count=real?catalog.length*6:162;
   if(document.body.classList.contains("cover"))tab(0);
   playing=false;
   if(!page)controls();
@@ -19,14 +20,14 @@ function matchHome(){
   $("fit").scrollTop=0;
   $("fitHeading").textContent="正在为你试扫";
   draw($("fitPlan"),m,g,null,0,0,false,null,0,5);
-  $("fitHouse").textContent=(layoutName||(m.n<0?"我的户型":houses[m.n]))+"　·　3 种直径 × 3 种高度 × 3 档探测距离 × 6 种算法";
+  $("fitHouse").textContent=(layoutName||(m.n<0?"我的户型":houses[m.n]))+(real?" · 真实机身尺寸 × 6 种模拟算法":"　·　3 种直径 × 3 种高度 × 3 档探测距离 × 6 种算法");
   if(layoutAudit().open)return checkFit("外墙有缺口，或充电座位于室外。请先检查外墙与起点，避免把室外面积算进推荐。");
   const settings={type:lifeType,level:lifeLevel,seed:lifeSeed};
-  const key=JSON.stringify([lifeType?m:{...m,diameter:0,height:0,range:0},settings]);
+  const key=JSON.stringify([real,lifeType?m:{...m,diameter:0,height:0,range:0},settings]);
   if(fitData?.key===key)return showFit();
   $("fitExit").textContent="取消测试";
-  $("fitBody").innerHTML='<progress max="162" value="0" id="fitProgress"></progress><p id="fitStep">正在准备户型…</p><small>在本机逐组模拟。首次探索从空白地图开始，熟悉后清扫使用完整地图。'+(lifeType?sceneTitle(settings)+"，所有配置共用事件计划。":"普通家庭，无临时干扰。")+'</small>';
-  const job=fitJob=new Worker("match-worker.js?v=fit23");
+  $("fitBody").innerHTML='<progress max="'+count+'"  value="0" id="fitProgress"></progress><p id="fitStep">正在准备户型…</p><small>在本机逐组模拟。首次探索从空白地图开始，熟悉后清扫使用完整地图。'+(lifeType?sceneTitle(settings)+"，所有配置共用事件计划。":"普通家庭，无临时干扰。")+'</small>';
+  const job=fitJob=new Worker("match-worker.js?v=lib24");
   function fail(message){
     if(job!==fitJob)return;
     job.terminate();
@@ -45,9 +46,9 @@ function matchHome(){
       return;
     }
     $("fitProgress").value=data.count;
-    $("fitStep").textContent=data.count+" / 162　·　直径 "+data.diameter+" cm　·　高度 "+data.height+" cm　·　"+data.range+" m　·　"+names[data.id];
+    $("fitStep").textContent=data.count+" / "+count+"　·　直径 "+data.diameter+" cm　·　高度 "+data.height+" cm　·　"+data.range+" m　·　"+names[data.id];
   };
-  job.postMessage({plan:m,settings});
+  job.postMessage({plan:m,settings,models:real?catalog:null});
 }
 function showFit(){
   $("fitExit").textContent="关闭";
@@ -55,7 +56,7 @@ function showFit(){
   $("fitHeading").textContent=layoutName||(m.n<0?"我的户型":houses[m.n]);
   $("fitHouse").textContent=valid+" 组有效测试　 /　对比基准 "+areaText(fitData.common);
   $("fitBody").innerHTML=
-    '<small>预设直径 30 / 35 / 40 cm，机身高度 8 / 9.5 / 11 cm，安全余量 '+(m.margin??.5)+' cm。请实测家具净空，默认值仅供演示。</small>'+
+    (fitData.real?modelNote():'<small>预设直径 30 / 35 / 40 cm，机身高度 8 / 9.5 / 11 cm，安全余量 '+(m.margin??.5)+' cm。请实测家具净空，默认值仅供演示。</small>')+
     (m.n<0&&!m.calibrated?'<p class="warning">图纸未标定，尺寸和面积仅为估计。请先在户型编辑中核对全宽，再参考配置。</p>':"")+
     (layoutAudit().isolated.length?'<p class="warning">当前机身无法到达部分区域。请确认门洞没有漏画。</p>':"")+
     householdPanel()+
@@ -66,8 +67,8 @@ function showFit(){
     '</details><details id="fitRows"><summary>查看配置明细（'+valid+' 组）</summary>'+
     '<select aria-label="查看测配模式" onchange="fitMode=+this.value;fitTable()">'+
     opt("首次探索",0)+opt("熟悉后清扫",1)+'</select><div id="fitTable" class="scroll"></div></details>'+
-    '<small class="fitNote">'+(valid<162?"有 "+(162-valid)+" 组无法从充电座出发，已排除。":"")+
-    '覆盖率以九种尺寸可扫范围的并集为基准，回放按单机可扫范围计算。结果仅供选购参考，不对应具体品牌机型。</small>';
+    '<small class="fitNote">'+(valid<fitData.rows.length?"有 "+(fitData.rows.length-valid)+" 组无法从充电座出发，已排除。":"")+
+    '覆盖率以本轮机身可扫范围的并集为基准，回放按单机可扫范围计算。结果仅供选购参考，不代表厂商实测表现。</small>';
   $("fitRows").querySelector("select").value=fitMode;
   rankFit();
 }
@@ -97,9 +98,14 @@ function rankFit(){
     const head='<article><div class="fitMode"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none">'+symbol+'</svg>'+(i?"熟悉后清扫":"首次探索")+'<small>'+(i?"完整地图":"空白地图")+'</small></div>';
     if(!best.ok){
       const reasons=["覆盖不足","超时","未返航"].map(x=>[x,rows.filter(r=>r.fail.includes(x)).length]).filter(x=>x[1]);
-      return head+'<h3>'+(sum?"没有符合要求的配置":"请设置非零有效权重")+'</h3><p>最高覆盖率 '+num(best.coverage)+'%，最快用时 '+stamp(Math.min(...rows.map(r=>r.seconds)))+'。</p><small>'+reasons.map(([x,n])=>x+" "+n+" 组").join(" · ")+'</small></article>';
+      return head+'<h3>'+(sum?"没有符合要求的配置":"请设置非零有效权重")+'</h3><p>最高覆盖率 '+num(best.coverage)+'%，最快用时 '+stamp(Math.min(...rows.map(r=>r.seconds)))+'。</p><small>'+reasons.map(([x,n])=>x+" "+n+" 组").join(" · ")+'</small>'+(fitData.real?modelRanking(rows):'')+'</article>';
     }
     const tied=rows.filter(r=>Math.abs(r.pts-best.pts)<1e-8 && r.ok);
+    if(fitData.real){
+      const leaders=[...new Set(tied.map(r=>catalog[r.model].name))];
+      return head+'<h3>'+leaders[0]+(leaders.length>1?" 等 "+leaders.length+" 款并列":"")+'</h3><b>'+num(best.pts)+' / 100 · '+names[best.id]+'</b>'+
+        explainIndex(best,importance,sum,rows)+'<small>各机身展示本模式得分最高的合格路线。相同栅格表现可能并列。</small>'+modelRanking(rows)+'</article>';
+    }
     const ranges=tied.filter(r=>r.height===best.height && r.diameter===best.diameter && r.id===best.id && r.area===best.area && r.seconds===best.seconds && r.energy===best.energy).map(r=>r.range).sort((a,b)=>a-b);
     const diameters=[30,35,40].filter(d=>ranges.every(range=>tied.some(r=>r.height===best.height&&r.diameter===d&&r.range===range&&r.id===best.id&&r.area===best.area&&r.seconds===best.seconds&&r.energy===best.energy)));
     const heights=[8,9.5,11].filter(h=>diameters.every(d=>ranges.every(range=>tied.some(r=>r.height===h && r.diameter===d && r.range===range && r.id===best.id && r.area===best.area && r.seconds===best.seconds && r.energy===best.energy))));
@@ -128,9 +134,9 @@ function rankFit(){
   fitTable();
 }
 function fitTable(){
-  $("fitTable").innerHTML="<table><thead><tr>"+["直径","高度","探测","算法","实扫","覆盖率","用时","耗电","状态","适配指数",""].map(x=>"<th>"+x+"</th>").join("")+
+  $("fitTable").innerHTML="<table><thead><tr>"+["机型","直径","高度","探测","算法","实扫","覆盖率","用时","耗电","状态","适配指数",""].map(x=>"<th>"+x+"</th>").join("")+
     "</tr></thead><tbody>"+fitRank.map((r,i)=>Math.floor(r.id/3)!==fitMode?"":"<tr>"+
-    [r.diameter+" cm",r.height+" cm",r.range+" m",names[r.id],areaText(r.area),num(r.coverage)+"%",stamp(r.seconds),num(r.energy)+"%",r.reason,r.ok?r.pts.toFixed(2):r.fail.join("、")||"—",btn("回放","replayFit("+i+")","link")].map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
+    [catalog[r.model]?.name??"自定义",r.diameter+" cm",r.height+" cm",r.range+" m",names[r.id],areaText(r.area),num(r.coverage)+"%",stamp(r.seconds),num(r.energy)+"%",r.reason,r.ok?r.pts.toFixed(2):r.fail.join("、")||"—",btn("回放","replayFit("+i+")","link")].map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
 }
 function replayFit(i){
 
@@ -150,5 +156,5 @@ function replayFit(i){
   saveDraft();
   tab(0);
   start(null,fitData.script);
-  msg("已应用直径 "+r.diameter+" cm · 高度 "+r.height+" cm · "+r.range+" m · "+names[r.id]+"。回放按该机身自身可扫面积计算覆盖率。");
+  msg("已应用 "+(catalog[r.model]?.name??"")+" 直径 "+r.diameter+" cm · 高度 "+r.height+" cm · "+r.range+" m · "+names[r.id]+"。回放按该机身自身可扫面积计算覆盖率。");
 }

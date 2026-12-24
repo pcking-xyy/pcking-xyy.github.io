@@ -19,11 +19,11 @@ function canEnter(o,grid){
   return false;
 }
 function machineControls(){
-  const field=(title,key,value,min,max)=>gapField(title,key,value,min,max,.1,"hardware(this.id,+this.value)");
-  return '<div class="hardware">'+field("机身直径 (cm)","diameter",m.diameter??35,25,50)+
+  const field=(title,key,value,min,max)=>gapField(title,key,value,min,max,key==="height" ? .01 : .1,"hardware(this.id,+this.value)");
+  return btn("真实机型库 · 套用尺寸或对比 →","openCatalog()","link")+'<div class="hardware">'+field("机身直径 (cm)","diameter",m.diameter??35,25,50)+
     '<label>探测距离<select id="range" onchange="hardware(this.id,+this.value)">'+[.8,1.45,2.5].map(x=>opt(x+" m",x)).join("")+'</select></label>'+
     field("机身高度 (cm)","height",m.height??9.5,4,25)+field("安全余量 (cm)","margin",m.margin??.5,0,5)+'</div>'+
-    (view===3?heightPanel():'<div class="row spread"><small>最低净空 '+num((m.height??9.5)+(m.margin??.5))+' cm</small>'+btn("比较高度","layer(3)","link")+'</div>');
+    (view===3?heightPanel():'<div class="row spread"><small>最低净空 '+Number(((m.height??9.5)+(m.margin??.5)).toFixed(2))+' cm</small>'+btn("比较高度","layer(3)","link")+'</div>');
 }
 function heightPanel(){
   const rows=[...new Set([8,9.5,11,m.height??9.5])].sort((a,b)=>a-b).map(height=>{
@@ -31,7 +31,7 @@ function heightPanel(){
     const area=grid.target.reduce((n,x,i)=>n+x*grid.beneath[i],0);
     return btn('<span>'+height+' cm</span><b>'+areaText(grid.total)+'</b><span>'+areaText(area)+'</span>',"hardware('height',"+height+")","heightPick"+(height===(m.height??9.5)?" active":""));
   });
-  return '<div class="clearance"><b>净空至少 '+num((m.height??9.5)+(m.margin??.5))+' cm</b>'+
+  return '<div class="clearance"><b>净空至少 '+Number(((m.height??9.5)+(m.margin??.5)).toFixed(2))+' cm</b>'+
     '<div class="heightPick"><small>机身高度</small><small>可扫面积</small><small>家具下可扫</small></div>'+rows.join("")+
     '<small>点选高度重新计算。面积为理论上限，家具净空需实测。</small></div>';
 }

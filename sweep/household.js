@@ -44,6 +44,6 @@ function explainIndex(best,w,sum,rows){
     slower>=1?"比最快的合格方案多用 "+Math.round(slower)+" 秒":"在合格方案中兼顾覆盖和速度";
   return '<p class="indexWhy">'+facts[first]+'。'+trade+'。</p><details class="indexScores"><summary>查看适配指数怎么算</summary>'+
     fitLabels.map((name,i)=>'<div><span>'+name+'</span><span>'+(i===5&&!fitData.under?"不适用":num(best.scores[i])+" × "+num(100*w[i]/sum)+"%")+'</span><b>＋'+(best.scores[i]*w[i]/sum).toFixed(2)+'</b></div>').join("")+
-    '<small>按权重加权平均，满分 100。覆盖率和底部覆盖率按实扫比例计，减少重复得分为 100 减去重复率。时间分按 60 分钟预算的剩余比例计算，电量分取剩余电量，返航成功得 100 分。家具底部基准为九种尺寸可扫底部的并集（'+areaText(fitData.under)+'）。分项显示有四舍五入。</small></details>';
+    '<small>按权重加权平均，满分 100。覆盖率和底部覆盖率按实扫比例计，减少重复得分为 100 减去重复率。时间分按 60 分钟预算的剩余比例计算，电量分取剩余电量，返航成功得 100 分。家具底部基准为本轮机身可扫底部的并集（'+areaText(fitData.under)+'）。分项显示有四舍五入。</small></details>';
 }
 if(typeof module!=="undefined")module.exports={homeIndex,priorities};
