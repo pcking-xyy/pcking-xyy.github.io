@@ -9,7 +9,7 @@ function furniturePanel(){
   return '<div class="clearance"><h3>家具底部</h3>'+
     '<label>支撑结构<select id="support" onchange="saveEdit();sel.under=this.value===&quot;legs&quot;;commit()">'+
     '<option value="legs" '+(o.under?"selected":"")+'>四脚支撑</option><option value="solid" '+(!o.under?"selected":"")+'>全封闭底座</option></select></label>'+
-    (o.under?'<div class="hardware">'+gapField("净空 (cm)","gap",o.gap??gaps[o.k],0,200,.1,"saveEdit();sel.gap=+this.value;commit()")+
+    (o.under?'<div class="hardware">'+gapField("净空 (cm)","gap",o.gap??gaps[o.k],0,200,.1,"saveEdit();sel.gap=+this.value;delete sel.measured;commit()")+
     gapField("四脚内缩 (格)","inset",Math.min(maxInset,o.inset||0),0,maxInset,1,"saveEdit();sel.inset=+this.value;commit()")+'</div>':"")+
     '<p>机身 '+(m.height??9.5)+' cm ＋ 安全余量 '+(m.margin??.5)+' cm</p><b>'+status+'</b><br><small>默认净空为示例，请从地面量到家具底部最低处。</small></div>';
 }
@@ -20,7 +20,7 @@ function canEnter(o,grid){
 }
 function machineControls(){
   const field=(title,key,value,min,max)=>gapField(title,key,value,min,max,key==="height" ? .01 : .1,"hardware(this.id,+this.value)");
-  return btn("真实机型库 · 套用尺寸或对比 →","openCatalog()","link")+'<div class="hardware">'+field("机身直径 (cm)","diameter",m.diameter??35,25,50)+
+  return btn("先量哪里？智能选购 →","openGuide()","link")+btn("真实机型库 · 套用尺寸或对比 →","openCatalog()","link")+'<div class="hardware">'+field("机身直径 (cm)","diameter",m.diameter??35,25,50)+
     '<label>探测距离<select id="range" onchange="hardware(this.id,+this.value)">'+[.8,1.45,2.5].map(x=>opt(x+" m",x)).join("")+'</select></label>'+
     field("机身高度 (cm)","height",m.height??9.5,4,25)+field("安全余量 (cm)","margin",m.margin??.5,0,5)+'</div>'+
     (view===3?heightPanel():'<div class="row spread"><small>最低净空 '+Number(((m.height??9.5)+(m.margin??.5)).toFixed(2))+' cm</small>'+btn("比较高度","layer(3)","link")+'</div>');

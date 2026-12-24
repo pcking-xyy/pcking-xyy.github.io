@@ -788,3 +788,21 @@ body:not(.cover) #welcome,.cover main>:is(.top,#workspace,#stats,#report,#notice
 .modelList>div{padding:12px 0;border-top:1px solid #dde7df;font-size:14px}
 .modelList strong{color:var(--tone)}
 .modelList{margin-top:14px}
+
+.guideGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:12px 0}
+#guideMap{width:100%;border-radius:14px;display:block}
+#guideItems{max-height:360px;overflow:auto}
+.guideItem,.guideCheck{display:flex;justify-content:space-between;align-items:center;gap:5px;font-size:13px}
+.guideItem{width:100%;margin:4px 0;padding:12px}
+.guideItem.active{background:#fff3dd;border-color:#db8739}
+.guideGrid article{background:#eff7f2;border-radius:14px;padding:16px;font-size:14px}
+.guideGrid article+article{background:#eff4fb}
+.guideGrid h3{font-size:17px;margin:8px 0}
+.guideCheck{border-top:1px solid #d9e4de;padding:9px 0;color:#146453}
+.guideCheck .miss{color:#a14821}
+#guideEdit input[type=number]{width:80px}
+@media(max-width:720px){.guideGrid{grid-template-columns:1fr}#guideItems{max-height:190px}}
+
+.testCase{font-size:13px;margin-top:14px}
+#guideResults details{padding:10px 0}
+#guideResults article{min-width:0}

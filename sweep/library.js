@@ -17,6 +17,7 @@ function planData(plan){
       obj.gap=o.gap??gaps[o.k];
       obj.inset=o.inset??0;
       obj.under=o.under===true;
+      if(o.measured===true)obj.measured=true;
       if(!Number.isFinite(obj.gap)||obj.gap<0||obj.gap>200||!integer(obj.inset,0,55))throw Error();
     }
     return obj;
