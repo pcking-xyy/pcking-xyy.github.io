@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>扫扫我家 · 清扫仿真实验室</title>
-    <link rel="stylesheet" href="style.css?v=prep1" />
+    <link rel="stylesheet" href="style.css?v=fit33" />
     <link rel="icon" href="data:," />
   </head>
   <body class="cover">
@@ -42,17 +42,15 @@
         <div class="hero">
           <div class="intro">
             <div class="eyebrow"><i></i> 扫地机器人 · 互动仿真实验室</div>
-            <h1>哪种扫地机器人<br><em>更适合你家？</em></h1>
-            <p>先在你家试扫，再决定买哪款。<br>看看床底能不能进、哪里会漏扫、每周扫几次更合适。</p>
+            <h1>买之前，先让它<br><em>在你家扫一遍。</em></h1>
+            <p>用自家户型试扫，看看床底能不能进、哪里会漏扫。<br>比较不同机型，找到适合你家的扫地机器人。</p>
             <div class="row launch">
               <button class="green" onclick="$('file').click()"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>导入我的户型</button>
               <button id="launch" onclick="tab(0)">用样板房体验　→</button>
             </div>
             <small class="privacy">PNG / JPG　·　图纸仅在本机处理</small>
             <div class="homeActions">
-              <button onclick="openGuide()">智能选购 →</button>
-              <button onclick="matchHome()">当前户型一键测配 →</button>
-              <button onclick="openCatalog()">真实机型库 →</button>
+              <button onclick="openPicker('quick')">无图快速选购 →</button>
               <button id="homeLibrary" onclick="showLibrary()">我的户型 →</button>
             </div>
           </div>
@@ -70,10 +68,11 @@
             </div>
           </div>
         </div>
+        <div class="row spread shelf"><h2>用当前户型做什么？</h2><small id="activePlan"></small></div>
         <div class="homePath">
-          <button onclick="tab(1)"><b>01</b><span>核对户型<small>布置家具，量清底部净空</small></span></button>
-          <button onclick="tab(0)"><b>02</b><span>模拟清扫<small>比较路线，看看哪里会漏扫</small></span></button>
-          <button onclick="openBook()"><b>03</b><span>生成家庭报告<small>机型建议、七日计划与 PDF</small></span></button>
+          <button onclick="openGuide()"><b>◎</b><span>智能选购<small>核对家具高度，筛选匹配机型</small></span></button>
+          <button onclick="openPicker('pair')"><b>◫</b><span>双机对比<small>在同一张图上看哪里进得去</small></span></button>
+          <button onclick="openPicker('tools')"><b>⚙</b><span>专业实验室<small>路线、布局、灰尘与一周模拟</small></span></button>
         </div>
         <div class="row spread shelf"><h2>挑一套户型，试扫一下</h2><small>点击户型进入仿真</small></div>
         <div id="samples"></div>
@@ -240,7 +239,7 @@
     <script src="lab.js?v=w29"></script>
     <script src="insight.js?v=ins1"></script>
     <script src="week.js?v=prep1"></script>
-    <script src="app.js?v=p31"></script>
+    <script src="app.js?v=fit33"></script>
     <script src="parse.js?v=life1"></script>
     <script src="ruler.js?v=life1"></script>
     <script src="placement.js?v=p31"></script>
@@ -254,6 +253,11 @@
     <script src="match.js?v=prep1"></script>
     <script src="book-form.js?v=prep1"></script>
     <script src="book.js?v=prep1"></script>
-    <script src="home.js?v=b30"></script>
+    <dialog id="picker" aria-labelledby="pickTitle">
+      <div class="row spread"><h2 id="pickTitle"></h2><button onclick="$('picker').close()">关闭 ×</button></div>
+      <div id="pickBody"></div>
+    </dialog>
+    <script src="picker.js?v=fit33"></script>
+    <script src="home.js?v=fit33"></script>
   </body>
 </html>

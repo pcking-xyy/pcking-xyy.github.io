@@ -24,7 +24,7 @@ function animateDemo(){
   let last=performance.now();
   function step(now){
     if(now-last>=38){
-      if(!$("book").open && !quiz.open && !$("help").open){
+      if(!$("picker").open && !$("book").open && !quiz.open && !$("help").open){
         demoAt+=Math.min(now-last,1000)*0.010;
         if(demoAt>demoRun.frames.at(-1)[1]) demoAt=0;
         previewFrame();
@@ -44,6 +44,7 @@ function showHome(){
   playing=false;
   document.body.classList.add("cover");
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.id==="homeTab"));
+  $("activePlan").textContent=pickPlan();
   $("launch").textContent=m.n<0 || runs.length || undoStack.length ? "继续当前仿真　→":"用样板房体验　→";
   window.scrollTo(0,0);
   animateDemo();

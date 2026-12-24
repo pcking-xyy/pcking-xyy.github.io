@@ -950,3 +950,28 @@ nav{gap:clamp(4px,1vw,18px)}
 #bookForm .weekFields{margin:8px 0}
 #bookForm .basisGrid article{padding:14px}
 #bookForm #basisMap{height:115px}
+
+/* Home and comparison tools */
+#picker{width:min(690px,94vw);max-width:94vw;max-height:90dvh;overflow:auto;padding:clamp(15px,3vw,27px);border-radius:20px}
+#picker h2{font-size:22px}
+#picker h3{margin:20px 0 9px}
+#picker small{display:block;line-height:1.65;margin:7px 0}
+#picker p{font-size:14px;color:#405f58;overflow-wrap:anywhere}
+#picker .row:last-child{margin-top:14px;flex-wrap:wrap}
+.pickGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pickGrid label{font-size:14px;color:#214f45;display:block}
+.pickGrid :is(input,select){display:block;margin-top:6px;width:100%;min-width:0;max-width:100%;font-size:16px}
+.pickGrid button{padding:11px;background:#f5faf7}
+.pickGrid button:hover{background:#dff2e8}
+.pickModel{padding:6px 0;border-bottom:1px solid #dde7e0;flex-wrap:wrap}
+#pairMap{display:block;width:100%;height:auto;max-height:42vh;object-fit:contain;border-radius:9px}
+#pairMap[hidden]{display:none}
+#pairKey{display:flex;gap:7px 15px;flex-wrap:wrap;font-size:13px;margin:12px 0}
+#pairKey i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}
+.labGroup.row button{flex:1}
+#activePlan{overflow-wrap:anywhere}
+@media(max-width:560px){
+ #picker .pickGrid:has(select){grid-template-columns:1fr}
+ .shelf{align-items:start;flex-direction:column;gap:4px}
+ .shelf h2{font-size:18px}
+}

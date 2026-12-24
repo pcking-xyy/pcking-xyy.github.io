@@ -177,7 +177,7 @@ function controls() {
     '<div class="row spread">' +
     btn("编辑家具", "tab(1)", "link") +
     btn("成绩对比 →", "tab(2)", "link") +
-    '</div><div class="labGroup"><small>家庭实验室</small>'+labLinks()+'</div>';
+    '</div><div class="labGroup row">'+btn("双机对比","openPicker(\'pair\')")+btn("专业实验室","openPicker(\'tools\')")+'</div>';
   $("diameter").value = m.diameter ?? 35;
   $("range").value = m.range ?? 1.45;
   if (mode===1) {
