@@ -806,3 +806,31 @@ body:not(.cover) #welcome,.cover main>:is(.top,#workspace,#stats,#report,#notice
 .testCase{font-size:13px;margin-top:14px}
 #guideResults details{padding:10px 0}
 #guideResults article{min-width:0}
+
+.homeActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-width:430px;margin:15px 0 0}
+.homeActions button,.homeActions #homeLibrary{min-height:42px;font-size:14px;padding:9px 6px;font-weight:600;background:#ffffffad;border:1px solid #93b6a6;border-radius:10px;color:#115e50;box-shadow:0 2px 3px #153f3410;transition:background .15s,box-shadow .15s}
+.homeActions button:is(:hover,:focus-visible),.homeActions #homeLibrary:is(:hover,:focus-visible){background:#e0f3e9;border-color:#08775e;box-shadow:0 3px 9px #116f5020}
+.homeActions button:active{transform:translateY(1px)}
+#lab{width:min(1080px,96vw);max-width:none;max-height:94dvh;padding:0;border-radius:20px;background:#f7f9f6}
+#labTitle{margin:6px 0 0;color:white}
+.labBody{padding:20px}
+.labBody>.tabs{max-width:350px;margin-bottom:16px}
+.labGrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px}
+#labMap{max-height:none;touch-action:none;cursor:crosshair}
+#labKey{margin-top:15px;font-size:13px;color:#50645b}
+.labLinks{display:flex;gap:7px;margin-bottom:14px}
+.labLinks button{flex:1;background:#e7f4ed;border:1px solid #a1cbbb;color:#076753;font-weight:600}
+#labSide{background:white;padding:16px;border:1px solid #dae7de;border-radius:14px}
+#labSide h3{margin:0 0 9px}
+#labSide p{font-size:13px;line-height:1.65}
+.labChoice{width:100%;text-align:left;margin:4px 0;white-space:normal}
+.labChoice small{display:block;margin-top:4px}
+.labChoice.active,#labSide button.active{background:#e2f4eb;border-color:#138664;color:#07634c}
+.labChoice b{float:right}
+.labTools{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.labTools button{padding:7px 10px;font-size:13px}
+.labReport{margin-bottom:14px}
+.labReport .labLinks{margin:0}
+@media(max-width:760px){.homeActions{margin:14px auto 0}.homeActions button,.homeActions #homeLibrary{font-size:13px}.labGrid{grid-template-columns:1fr}.labBody{padding:12px}.labGrid{gap:12px}}
+
+#dustLive{padding:10px 12px;background:#fff2d9;border-radius:10px;font-size:13px}

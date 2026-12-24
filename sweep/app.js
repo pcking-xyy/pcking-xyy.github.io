@@ -107,7 +107,7 @@ function tab(n) {
 function controls() {
   let a = mode * 3;
   $("panel").innerHTML =
-    connectivity() +
+    connectivity() + labLinks() +
     '<div class="row spread"><h2>仿真设置</h2><span class="badge">本机运行</span></div><h3>清扫模式</h3><div class="tabs">' +
     ["首次探索", "熟悉后清扫"]
       .map((s, i) => btn(s, "setMode(" + i + ")", i === mode ? "active" : ""))
@@ -367,6 +367,11 @@ function paint() {
       "0"+(i+1)+" "+(r.detected>=0 && r.frames[r.detected][1]<=at ? stamp(r.frames[r.detected][1])+" 发现" : "未发现")).join("　")
     : "360° 扫描 · 72 条射线　"+(current ? "按所选路线放置纸箱，三图同步测试" : "启动后可在机器人前方放置临时障碍");
   paintScene(current);
+  $("dustLive").hidden=!m.dust;
+  if(m.dust){
+    const d=dustAt(m.dust,g,current,current?frame(current):-1,true);
+    $("dustRate").textContent=d.initial?names[mode*3+chosen]+" · 已清除 "+num(100*d.clean/d.initial)+"%":"暂无可统计的灰尘";
+  }
   $("clock").textContent = stamp(at);
   $("time").max = duration || 1;
   $("time").value = at;
@@ -429,7 +434,7 @@ function start(box = null, script = null) {
     runs = pending;
     if (!mode) seeds = runs.map((r) => r.known);
     duration = Math.max(...runs.map((r) => r.frames.at(-1)[1]));
-    playing = page === 0 && !$("fit").open && !box && !$("challenge").open && !$("loadingPlan").open && !document.body.classList.contains("cover");
+    playing = page === 0 && !$("lab").open && !$("fit").open && !box && !$("challenge").open && !$("loadingPlan").open && !document.body.classList.contains("cover");
     if (box) {
       at = box.start;
       msg("已暂停在纸箱出现时。建议用 1× 或 10× 观察绕行，30 秒后移走纸箱。");
@@ -508,7 +513,7 @@ function report() {
   }
   beginDiagnosis();
   $("report").innerHTML =
-    sceneReport() + '<section class="card" id="health"></section><div class="card"><div class="row spread"><h2>' +
+    labReport() + sceneReport() + '<section class="card" id="health"></section><div class="card"><div class="row spread"><h2>' +
     (mode
       ? "熟悉后清扫 · " +
         (source < 0

@@ -28,7 +28,8 @@ function planData(plan){
        x<0||x>W||y<0||y>H)throw Error();
     return [label,x,y];
   });
-  return {W,H,n,unit,diameter,height,margin,range,a:objects,labels:rooms,calibrated:!!plan.calibrated};
+  if(plan.dust!==undefined && (!Array.isArray(plan.dust)||plan.dust.length!==W*H||!plan.dust.every(x=>integer(x,0,3))))throw Error();
+  return {...(plan.dust?{dust:plan.dust}:{}),W,H,n,unit,diameter,height,margin,range,a:objects,labels:rooms,calibrated:!!plan.calibrated};
 }
 function record(name){
   return JSON.stringify({format:"sweep-1",name,plan:planData(m)});

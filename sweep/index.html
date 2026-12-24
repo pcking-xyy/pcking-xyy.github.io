@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>扫扫我家 · 清扫仿真实验室</title>
-    <link rel="stylesheet" href="style.css?v=guide1" />
+    <link rel="stylesheet" href="style.css?v=lab1" />
     <link rel="icon" href="data:," />
   </head>
   <body class="cover">
@@ -47,7 +47,13 @@
               <button class="green" onclick="$('file').click()"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>导入我的户型</button>
               <button id="launch" onclick="tab(0)">用样板房体验　→</button>
             </div>
-            <small class="privacy">PNG / JPG　·　图纸仅在本机处理</small><div><button class="link" onclick="openGuide()" style="margin-right:16px">智能选购 →</button><button class="link" onclick="matchHome()" style="margin-right:16px">当前户型一键测配 →</button><button class="link" onclick="openCatalog()" style="margin-right:16px">真实机型库 →</button><button class="link" id="homeLibrary" onclick="showLibrary()">我的户型 →</button></div>
+            <small class="privacy">PNG / JPG　·　图纸仅在本机处理</small>
+            <div class="homeActions">
+              <button onclick="openGuide()">智能选购 →</button>
+              <button onclick="matchHome()">当前户型一键测配 →</button>
+              <button onclick="openCatalog()">真实机型库 →</button>
+              <button id="homeLibrary" onclick="showLibrary()">我的户型 →</button>
+            </div>
           </div>
           <div class="demo">
             <div class="row spread demoTop">
@@ -92,6 +98,7 @@
           <div id="maps"></div>
           <div class="legend" id="legend"></div>
           <div id="transport">
+            <div id="dustLive" hidden><label><input type="checkbox" id="dustToggle" checked onchange="paint()"> 路径图显示残留灰尘</label>　<small id="dustRate"></small></div>
             <div id="scenePanel"></div>
             <div class="row spread sensor"><small id="sensorInfo"></small><button id="box" onclick="placeBox()">前方放纸箱</button></div>
             <div class="row">
@@ -123,6 +130,11 @@
         人工智能 · 第 34 章　 /　夏杨阳　<span>本机仿真　·　仅供教学</span>
       </footer>
     </main>
+    <dialog id="lab" aria-labelledby="labTitle">
+      <div class="fitHeader"><div><small>扫扫我家　 /　家庭实验室</small><h2 id="labTitle"></h2></div><button onclick="closeLab()">关闭</button></div>
+      <div class="labBody"><div class="tabs"><button onclick="openLab(0)">布局优化</button><button onclick="openLab(1)">灰尘仿真</button></div>
+      <div class="labGrid"><div><canvas id="labMap" aria-label="户型实验地图"></canvas><div id="labKey"></div></div><section id="labSide"></section></div></div>
+    </dialog>
     <dialog id="fit" aria-labelledby="fitHeading">
       <div class="fitHeader">
         <div><small>扫扫我家　 /　配置测评报告</small><h2 id="fitHeading">哪种配置适合我家？</h2><div id="fitHouse"></div></div>
@@ -204,18 +216,19 @@
     </dialog>
     <script src="model.js?v=life1"></script>
     <script src="world.js?v=life1"></script>
-    <script src="draw.js?v=life1"></script>
+    <script src="draw.js?v=lab1"></script>
     <script src="health.js?v=life1"></script>
     <script src="height.js?v=guide1"></script>
     <script src="scenes.js?v=life1"></script>
     <script src="life.js?v=life1"></script>
-    <script src="app.js?v=fit23"></script>
+    <script src="lab.js?v=lab1"></script>
+    <script src="app.js?v=lab1"></script>
     <script src="parse.js?v=life1"></script>
     <script src="ruler.js?v=life1"></script>
     <script src="walls.js?v=life1"></script>
     <script src="edit.js?v=life1"></script>
     <script src="challenge.js?v=life1"></script>
-    <script src="library.js?v=guide1"></script>
+    <script src="library.js?v=lab1"></script>
     <script src="household.js?v=lib24"></script>
     <script src="catalog.js?v=lib24"></script>
     <script src="guide.js?v=guide1"></script>

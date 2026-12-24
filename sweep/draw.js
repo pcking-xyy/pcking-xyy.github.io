@@ -318,6 +318,8 @@ function draw(canvas, m, g, r, idx, view, edit, sel, time=at, resolution=15) {
       c.stroke();
     }
   }
+  if(!edit && view===0 && m.dust && canvas.closest("#maps") && $("dustToggle").checked)
+    drawDust(c,dustAt(m.dust,g,r,r?idx:-1,true).left,g.W);
   const box = r?.box || sceneAt(r,time);
   const present = box && time >= box.start && time < box.end;
   if (present && box.label) {

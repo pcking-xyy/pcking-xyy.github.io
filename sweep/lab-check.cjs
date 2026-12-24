@@ -1,0 +1,16 @@
+const assert=require("node:assert/strict"),fs=require("node:fs");
+const {dustScore,dustAt}=new Function("num",fs.readFileSync("lab.js","utf8")+";return {dustScore,dustAt}")(x=>x.toFixed(1));
+const grid={N:4,wall:[0,0,0,1],brush:[0]},dust=[3,1,2,3];
+const r={frames:[[0],[0],[1],[0],[2,,,,,1],[2,,,,,,,,,[2]]]};
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8);
+const score=dustScore(dust,grid,r);
+near(score.initial,6);
+near(score.rest,.12+.2+2);
+near(dustAt(dust,grid,r,5,true).clean,6-score.rest);
+near(dustAt(dust,grid,r,1,true).clean,2.4);
+near(dustAt(dust,grid,r,5,true).clean,6-score.rest);
+const diagnose=require("./diagnose"),m=require("./world").sample();
+const locked=m.a.map((_,i)=>i);
+assert.equal(diagnose(m,false,locked).moves.length,0);
+assert.ok(diagnose(m).moves.length);
+console.log("Dust passes, skipped cells, rewind and locks passed");
