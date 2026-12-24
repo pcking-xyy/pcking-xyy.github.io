@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>扫扫我家 · 清扫仿真实验室</title>
-    <link rel="stylesheet" href="style.css?v=match1" />
+    <link rel="stylesheet" href="style.css?v=report2" />
     <link rel="icon" href="data:," />
   </head>
   <body class="cover">
@@ -123,8 +123,11 @@
       </footer>
     </main>
     <dialog id="fit" aria-labelledby="fitHeading">
-      <div class="row spread"><h2 id="fitHeading">哪种配置适合我家？</h2><button id="fitExit" onclick="closeFit()">取消测试</button></div>
-      <p id="fitHouse"></p>
+      <div class="fitHeader">
+        <div><small>扫扫我家　 /　配置测评报告</small><h2 id="fitHeading">哪种配置适合我家？</h2><div id="fitHouse"></div></div>
+        <canvas id="fitPlan" aria-label="本次测评户型"></canvas>
+        <button id="fitExit" onclick="closeFit()">取消测试</button>
+      </div>
       <div id="fitBody" aria-live="polite"></div>
     </dialog>
     <dialog id="library" aria-labelledby="libTitle">
@@ -207,7 +210,7 @@
     <script src="edit.js?v=lib1"></script>
     <script src="challenge.js"></script>
     <script src="library.js?v=1"></script>
-    <script src="match.js"></script>
+    <script src="match.js?v=report2"></script>
     <script src="home.js?v=lib1"></script>
   </body>
 </html>

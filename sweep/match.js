@@ -6,6 +6,7 @@ function closeFit(){
 }
 $("fit").oncancel=e=>{e.preventDefault();closeFit();};
 function checkFit(message){
+  $("fitHeading").textContent="请先核对户型";
   $("fitExit").textContent="关闭";
   $("fitBody").innerHTML='<p class="warning"></p>'+btn("检查户型","closeFit();tab(1)","green");
   $("fitBody").firstChild.textContent=message;
@@ -16,6 +17,8 @@ function matchHome(){
   if(!page)controls();
   $("fit").showModal();
   $("fit").scrollTop=0;
+  $("fitHeading").textContent="正在为你试扫";
+  draw($("fitPlan"),m,g,null,0,0,false,null,0,5);
   $("fitHouse").textContent=(layoutName||(m.n<0?"我的户型":houses[m.n]))+"　·　3 种直径 × 3 档探测距离 × 6 种算法";
   if(layoutAudit().open)return checkFit("外墙有缺口，或充电座位于室外。请先检查外墙与起点，避免把室外面积算进推荐。");
   const key=JSON.stringify({...m,diameter:0,range:0});
@@ -48,16 +51,20 @@ function matchHome(){
 function showFit(){
   $("fitExit").textContent="关闭";
   const valid=fitData.rows.filter(r=>r.total).length;
+  $("fitHeading").textContent=layoutName||(m.n<0?"我的户型":houses[m.n]);
+  $("fitHouse").textContent=valid+" 组有效测试　 /　对比基准 "+areaText(fitData.common);
   $("fitBody").innerHTML=
     (m.n<0&&!m.calibrated?'<p class="warning">图纸未标定，尺寸和面积仅为估计。请先在户型编辑中核对全宽，再参考配置。</p>':"")+
     (layoutAudit().isolated.length?'<p class="warning">当前机身无法到达部分区域。请确认门洞没有漏画。</p>':"")+
-    '<div id="fitCards"></div><details id="fitPrefs"><summary>调整门槛和权重 · 与成绩页同步</summary>'+
+    '<div class="fitTitle"><h3>为你推荐</h3><span id="fitGate"></span></div><div id="fitCards"></div>'+
+    '<details id="fitPrefs"><summary>调整覆盖率门槛和权重 · 与成绩页同步</summary>'+
     ["最低覆盖率","覆盖率","用时","减少重复","节能","返航"].map((label,i)=>
       '<label>'+label+'<input type="range" min="0" max="100" value="'+[gate,...weights][i]+'" oninput="fitAdjust('+i+',+this.value)"><output>'+[gate,...weights][i]+(i?"":"%")+'</output></label>').join("")+
-    '</details><p><small>完成 '+valid+' / 54 组。'+(valid<54?"其余配置无法从当前充电座出发，已排除。":"")+
-    '统一以三种机身可扫范围的并集 '+areaText(fitData.common)+' 计算覆盖率。单机回放按自身可扫范围计算。结论只适用于本次户型与仿真参数，不能直接对应品牌机型。</small></p>'+
-    '<div class="row spread"><h3>配置明细</h3><select aria-label="查看测配模式" onchange="fitMode=+this.value;fitTable()">'+
-    opt("首次探索",0)+opt("熟悉后清扫",1)+'</select></div><div id="fitTable" class="scroll"></div>';
+    '</details><details id="fitRows"><summary>查看配置明细（'+valid+' 组）</summary>'+
+    '<select aria-label="查看测配模式" onchange="fitMode=+this.value;fitTable()">'+
+    opt("首次探索",0)+opt("熟悉后清扫",1)+'</select><div id="fitTable" class="scroll"></div></details>'+
+    '<small class="fitNote">'+(valid<54?"有 "+(54-valid)+" 组无法从充电座出发，已排除。":"")+
+    '覆盖率以三种机身可扫范围的并集为基准，回放按单机可扫范围计算。结果仅供选购参考，不对应具体品牌机型。</small>';
   $("fitBody").querySelector("select").value=fitMode;
   rankFit();
 }
@@ -75,24 +82,28 @@ function rankFit(){
     const pts=scores.reduce((s,x,k)=>s+x*weights[k],0)/(sum||1);
     return {...r,coverage:scores[0],pts,ok:sum>0&&scores[0]>=gate};
   }).sort((a,b)=>b.ok-a.ok || (a.ok?b.pts-a.pts:0) || b.area-a.area || a.seconds-b.seconds);
+  $("fitGate").textContent="最低覆盖率 "+gate+"%";
   $("fitCards").innerHTML=[0,1].map(i=>{
     const rows=fitRank.filter(r=>Math.floor(r.id/3)===i),best=rows[0];
-    const head='<article><small>'+(i?"熟悉后清扫 · 完整地图":"首次探索 · 空白地图")+'</small>';
+    const symbol=i?'<path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/>':'<circle cx="12" cy="12" r="9"/><path d="M16 8l-2.5 5.5L8 16l2.5-5.5z"/>';
+    const head='<article><div class="fitMode"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none">'+symbol+'</svg>'+(i?"熟悉后清扫":"首次探索")+'<small>'+(i?"完整地图":"空白地图")+'</small></div>';
     if(!best.ok)return head+'<h3>'+(sum?"没有配置达到 "+gate+"%":"请设置非零权重")+'</h3><p>最高覆盖率 '+num(best.coverage)+'%，实扫 '+areaText(best.area)+'。</p></article>';
     const tied=rows.filter(r=>Math.abs(r.pts-best.pts)<1e-8 && r.ok);
     const ranges=tied.filter(r=>r.diameter===best.diameter && r.id===best.id && r.area===best.area && r.seconds===best.seconds && r.energy===best.energy).map(r=>r.range).sort((a,b)=>a-b);
     const diameters=[30,35,40].filter(d=>ranges.every(range=>tied.some(r=>r.diameter===d&&r.range===range&&r.id===best.id&&r.area===best.area&&r.seconds===best.seconds&&r.energy===best.energy)));
-    const alternative=rows.filter(r=>!diameters.includes(r.diameter)).sort((a,b)=>b.area-a.area)[0];
-    const diff=alternative?best.area-alternative.area:0;
-    return head+'<h3>'+diameters.join(' / ')+' cm · '+names[best.id]+'</h3>'+
-      '<div>探测距离 '+ranges.join(" / ")+' m'+(ranges.length>1?" 同分":"")+'</div>'+
-      '<strong>'+areaText(best.area)+'</strong>　覆盖 '+num(best.coverage)+'%'+
-      '<div>'+stamp(best.seconds)+' · 耗电 '+num(best.energy)+'% · '+best.reason+'</div>'+
-      '<p>'+(diameters.length>1?"这些直径在当前网格下表现相同。":"")+
-      (alternative?'与 '+alternative.diameter+' cm 机身的最大实扫面积相比，'+(diff?(diff>0?"多扫 ":"少扫 ")+areaText(Math.abs(diff)):"面积相同")+'。':diameters.length===3?'':"其余机身无法从当前起点出发。")+
-      (tied.length>1?"共 "+tied.length+" 组并列。":"")+'</p>'+
-      btn("应用并回放","replayFit("+fitRank.indexOf(best)+")","green")+
-      (tied.length>1?' <small>'+best.diameter+' cm · '+best.range+' m</small>':'')+'</article>';
+    const bars=[30,35,40].map(d=>{
+      const maximum=Math.max(-1,...rows.filter(r=>r.diameter===d).map(r=>r.area));
+      const width=Math.max(0,maximum)/fitData.common*100;
+      return '<div class="fitBar'+(diameters.includes(d)?' picked':'')+'"><span>'+d+' cm</span><div><i style="width:'+width+'%"></i></div><b>'+(maximum<0?'无法出发':areaText(maximum))+'</b></div>';
+    }).join("");
+    return head+'<div class="fitMain"><div><h3>'+names[best.id]+'</h3>'+
+      '<div>机身直径　<b>'+diameters.join(" / ")+' cm</b></div>'+
+      '<div>探测距离　<b>'+ranges.join(" / ")+' m</b></div></div>'+
+      '<div class="fitRing" style="--pct:'+best.coverage+'%"><div><b>'+Number(best.coverage.toFixed(1))+'%</b><small>覆盖率</small></div></div></div>'+
+      '<div class="fitMetrics">'+[["实扫面积",areaText(best.area)],["用时",stamp(best.seconds)],["估算耗电",num(best.energy)+"%"]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join("")+'</div>'+
+      '<div class="fitCaption">各直径最大实扫面积</div>'+bars+
+      '<div class="fitReason">'+best.reason+' · '+(tied.length>1?tied.length+" 组并列第一":"综合得分第一")+' · '+best.pts.toFixed(2)+' 分</div>'+
+      btn('<span>▶　应用并回放</span><span>'+best.diameter+' cm · '+best.range+' m</span>',"replayFit("+fitRank.indexOf(best)+")","fitPlay")+'</article>';
   }).join("");
   fitTable();
 }
