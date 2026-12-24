@@ -67,7 +67,7 @@ function quickPick(section){
 }
 function pairPick(section){
   const select=(id,n)=>'<label>'+id+' 机型<select id="pick'+id+'">'+catalog.map((o,i)=>'<option value="'+i+'" '+(i===n?"selected":"")+'>'+o.name+' · '+o.diameter+' × '+o.height+'</option>').join("")+'</select></label>';
-  section.innerHTML='<div class="pickGrid">'+select("A",0)+select("B",6)+'</div>'+
+  section.innerHTML='<div class="pickGrid">'+select("A",0)+select("B",catalog.length-1)+'</div>'+
     '<small>直径 × 高度（cm） · 顶部余量 '+(m.margin??.5)+' cm</small>'+
     '<label class="row"><select id="pairLayer" aria-label="对比区域" style="width:auto"><option value="clean">可扫地面</option><option value="centre">机身中心</option></select>每侧预留<select id="pairMargin" style="width:auto">'+[0,.5,1,2].map(n=>'<option value="'+n+'">'+n+' cm</option>').join("")+'</select></label>'+
     '<p id="pairNote" role="status"></p><canvas id="pairMap" aria-label="两台机器从充电座出发的可达区域"></canvas>'+

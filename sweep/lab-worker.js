@@ -1,4 +1,4 @@
-importScripts("world.js?v=space35","diagnose.js?v=space35","scenes.js?v=life1","station.js?v=space35");
+importScripts("world.js?v=life36","diagnose.js?v=life36","scenes.js?v=life1","station.js?v=life36");
 onmessage=({data:{plan,models,locked,maxMove=75,station}})=>{
   try{
     if(station)return postMessage({stations:stationSites(plan,station)});

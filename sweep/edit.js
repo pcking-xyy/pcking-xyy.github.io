@@ -20,7 +20,7 @@ function commit(keepPlacement=false) {
   rebuild();
   msg(g.total ? "" : "充电座位置不可通行，请将它拖到空旷处。");
 }
-const looseItems=["盆栽","纸箱","拖鞋","电线","玩具","宠物碗","垃圾桶"];
+const looseItems=["门槛","盆栽","纸箱","拖鞋","电线","玩具","宠物碗","垃圾桶"];
 function furnitureButtons(keys){
   return keys.map(k=>btn(k,"addObject('"+k+"')")).join("");
 }
@@ -140,6 +140,15 @@ function addObject(k) {
   saveEdit();
   sel = item(k, Math.floor(m.W * 0.4), Math.floor(m.H * 0.5));
   clamp(sel);
+  if(k==="门槛"){
+    sel.rise=2;
+    const door=doorGaps(m).find(({cells})=>!m.a.some(o=>o.k==="门槛"&&cells.some(p=>p%m.W>=o.x&&p%m.W<o.x+o.w&&Math.floor(p/m.W)>=o.y&&Math.floor(p/m.W)<o.y+o.h)));
+    if(door){
+      const p=door.cells[0],wide=door.cells[1]===p+1;
+      Object.assign(sel,{x:p%m.W,y:Math.floor(p/m.W),w:wide?door.cells.length:1,h:wide?1:door.cells.length});
+      m.a.push(sel);commit();return;
+    }
+  }
   const spot=nearestFree(sel);
   if(spot)Object.assign(sel,spot);
   m.a.push(sel);

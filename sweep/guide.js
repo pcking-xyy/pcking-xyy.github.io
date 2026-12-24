@@ -23,7 +23,7 @@ function openGuide(){
   $("fitHouse").textContent="选中家具 → 核对净空 → 筛选可用机身";
   $("fitExit").textContent="关闭";
   draw($("fitPlan"),m,g,null,0,0,false,null,0,5);
-  $("fitBody").innerHTML='<div class="homeRules"><label>候选范围<select id="guideSet" onchange="guideReal=this.value===&quot;real&quot;;guideDraw()"><option value="real">7 款机身</option><option value="custom">9 组预设尺寸</option></select></label>'+
+  $("fitBody").innerHTML='<div class="homeRules"><label>候选范围<select id="guideSet" onchange="guideReal=this.value===&quot;real&quot;;guideDraw()"><option value="real">'+catalog.length+' 款机身</option><option value="custom">9 组预设尺寸</option></select></label>'+
     '<label>未测净空误差<select id="guideError" onchange="guideError=+this.value;guideDraw()">'+[.2,.5,1,2].map(x=>opt("± "+x+" cm",x)).join("")+'</select></label></div>'+
     '<div class="guideGrid"><div><canvas id="guideMap" aria-label="当前家具位置"></canvas><div id="guideEdit"></div></div><div><h3 id="guideSummary"></h3><div id="guideItems"></div></div></div>'+
     '<p class="modelNote">按可能跨过净空门槛的候选数量排序。请量地面到家具底部最低处，支脚和通道仍会限制进入。已实测值在三档中固定。仅列出四脚支撑家具，封闭底座可在编辑器里修改。</p>'+

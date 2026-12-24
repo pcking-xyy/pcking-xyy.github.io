@@ -8,7 +8,7 @@ const priority=new Function(read("world.js")+read("guide.js")+";return priorityL
 const plan=sample(),bed=plan.a.findIndex(o=>o.k==="床");
 const top=priority(plan,.5,catalog)[0];
 assert.equal(top.i,bed);
-assert.equal(top.n,3);
+assert.equal(top.n,6);
 const test=(models,guide)=>{
   let result;
   const worker=new Function("importScripts","postMessage","raster","run","let onmessage;"+read("match-worker.js")+";return onmessage;")(
@@ -18,7 +18,7 @@ const test=(models,guide)=>{
 };
 const guide={required:[bed],error:.5};
 const rows=test(catalog,guide);
-assert.equal(rows.length,42);
+assert.equal(rows.length,catalog.length*6);
 assert.ok(rows.some(r=>!r.entered && r.bounds[1].entered));
 assert.ok(rows.some(r=>r.entered && r.bounds.every(t=>t.entered)));
 plan.a[bed].gap=10.3;

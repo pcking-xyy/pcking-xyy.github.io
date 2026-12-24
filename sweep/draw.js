@@ -116,6 +116,11 @@ function draw(canvas, m, g, r, idx, view, edit, sel, time=at, resolution=15) {
         rect(0.06, 0.06, w - 0.12, h - 0.12, f, l, s);
         c.shadowColor = "transparent";
       };
+      if(t==="门槛"){
+        const pass=(o.rise??2)<=(m.climb??2);
+        tile(pass?"#118862":"#c23c32",.1);
+        for(let i=.35;i<w;i+=.7)line(i,.1,i-.2,h-.1,"#ffffffab",.12);
+      }
       if (t === "墙体") {
         rect(0, 0, w, h, edit ? "#133b49c9" : "#374750", 0.04);
       }

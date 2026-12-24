@@ -20,3 +20,13 @@ for(const result of results){
 }
 assert.equal(results.find(x=>x.title==="我的安排").daysLog[0].log[0].start,840);
 console.log("Seven-day carryover, mass balance, sleep, charging and nap passed");
+// Simulate a failed return without turning replanning into a human intervention.
+ctx.run=(plan,id)=>({home:false,frames:[[0,60,0,0,1,1]],reason:"test",waiting:12,replans:3});
+for(const rescue of [false,true]){
+ const plan=ctx.weekTrial(sample(),{...c,pet:false,activity:0,rescue,time:650},()=>{}).find(v=>v.title==="我的安排");
+ assert.equal(plan.assists,rescue?3:1);
+ assert.equal(plan.replans,plan.assists*3);
+ assert.equal(plan.missed,rescue?0:2);
+ assert.equal(plan.daysLog.filter(d=>d.recovered).length,rescue?3:0);
+}
+console.log("Failed returns, next morning recovery and no double counting passed");

@@ -1,4 +1,4 @@
-importScripts("engine.js?v=space35","scenes.js?v=life1");
+importScripts("engine.js?v=life36","scenes.js?v=life1");
 
 // All times in the scheduler are local minutes from Monday midnight.
 function weekTrial(m,c,progress){
@@ -47,10 +47,15 @@ function weekTrial(m,c,progress){
     return result;
   }
   function simulate(plan){
-    let ready=0,load=0,energy=0,disturb=0,elapsed=0,missed=0,trips=0,failed=false,generated=sum(dust0);
+    let assists=0,pending=false,replans=0,waiting=0,resumes=0,ready=0,load=0,energy=0,disturb=0,elapsed=0,missed=0,trips=0,failed=false,generated=sum(dust0);
     const dust=dust0.slice(),days=[];
     for(let day=0;day<7;day++){
       const base=day*1440,log=[],before=sum(dust);
+      const recovered=pending&&!!c.rescue;
+      if(recovered){
+        pending=false;
+        ready=base+wake+charge;
+      }
       let added=0,removed=0,area=0,clock=0,inventory=before;
       const accrue=t=>{area+=(t-clock)*inventory;clock=t;};
       const tasks=plan.days.includes(day)?plan.times.map((time,j)=>({time,deadline:plan.times[j+1]??bed})):[];
@@ -74,8 +79,8 @@ function weekTrial(m,c,progress){
       const queue=tasks.filter(x=>!x.deposit);
       for(const task of queue){
         const start=available(Math.max(task.time,ready-base));
-        if(failed||start==null||start+61>task.deadline){
-          log.push({wanted:task.time,reason:failed?"上次未返航，需人工处理":"充电或勿扰时段，无法排入"});
+        if(pending||start==null||start+61>task.deadline){
+          log.push({wanted:task.time,reason:pending?"上次未返航，需人工处理":"充电或勿扰时段，无法排入"});
           missed++;continue;
         }
         advance(start);
@@ -101,9 +106,12 @@ function weekTrial(m,c,progress){
         const present=end-start-(!c.atHome&&day<5?overlap(start,end,leave,home):0);
         disturb+=present;
         ready=base+Math.ceil(end+charge*last[4]/100);
-        failed=!r.home;
+        pending=!r.home;
+        if(pending){failed=true;assists++;}
+        if(task.prior)resumes++;
+        replans+=r.replans||0;waiting+=r.waiting||0;
         const entry={wanted:task.time,start,end,ready:ready-base,removed:removed-old,energy:last[4],
-          present,reason:r.reason,continued:!!task.prior,replans:r.replans||0,waiting:r.waiting,events:r.discoveries||0};
+          present,assistance:pending,reason:r.reason,continued:!!task.prior,replans:r.replans||0,waiting:r.waiting,events:r.discoveries||0};
         log.push(entry);
         if(r.home&&last[2]<g.total&&r.frames.some(f=>f[10]?.startsWith("预留"))){
           const resume=available(ready-base);
@@ -115,17 +123,17 @@ function weekTrial(m,c,progress){
         }
       }
       advance(1440);load+=area;generated+=added;
-      days.push({before,added,removed,left:sum(dust),map:Float32Array.from(dust),log});
+      days.push({recovered,before,added,removed,left:sum(dust),map:Float32Array.from(dust),log});
       progress(plans.length*7);
     }
     const dirt=load/week/generated;
     const cost=(c.priority==="clean"?4:c.priority==="quiet" ? .7:2)*dirt+
-      (c.priority==="quiet"?2:.6)*disturb/420+.14*energy/700+missed*.25+(failed?5:0);
-    return {...plan,daysLog:days,missed,energy,elapsed,disturb,trips,failed,cost,avg:load/week,generated,
+      (c.priority==="quiet"?2:.6)*disturb/420+.14*energy/700+missed*.25+assists*5;
+    return {...plan,assists,pending,replans,waiting,resumes,daysLog:days,missed,energy,elapsed,disturb,trips,failed,cost,avg:load/week,generated,
       removal:100*(1-sum(dust)/generated)};
   }
   // Never recommend a skipped schedule over a feasible one.
-  return plans.map(p=>simulate(p)).sort((a,b)=>Number(a.failed)-Number(b.failed)||a.missed-b.missed||a.cost-b.cost);
+  return plans.map(p=>simulate(p)).sort((a,b)=>a.assists-b.assists||a.missed-b.missed||a.cost-b.cost);
 }
 onmessage=({data:{m,c}})=>{
   try{

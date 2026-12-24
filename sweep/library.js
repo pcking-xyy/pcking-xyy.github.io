@@ -1,9 +1,9 @@
 const archivePrefix="sweep.layout.1.", draftKey="sweep.draft.1";
 let layoutName="",draftActive=false;
 function planData(plan){
-  const {W,H,n,unit,diameter=35,range=1.45,height=9.5,margin=.5,a,labels}=plan;
+  const {W,H,n,unit,diameter=35,range=1.45,height=9.5,margin=.5,climb=2,a,labels}=plan;
   const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
-  if(!integer(W,10,112)||!integer(H,10,112)||!integer(n,-1,5)||
+  if(!Number.isFinite(climb)||climb<0||climb>10||!integer(W,10,112)||!integer(H,10,112)||!integer(n,-1,5)||
      !Number.isFinite(unit)||unit<.07||unit>.17||!Number.isFinite(diameter)||diameter<25||diameter>50||!Number.isFinite(height)||height<4||height>25||!Number.isFinite(margin)||margin<0||margin>5||
      ![.8,1.45,2.5].includes(range)||!Array.isArray(a)||a.length>6500||
      !Array.isArray(labels)||labels.length>200)throw Error();
@@ -13,6 +13,10 @@ function planData(plan){
        ![0,90,180,270].includes(o.angle)||
        (o.k==="充电座"&&(o.w!==3||o.h!==3)))throw Error();
     const obj={...item(o.k,o.x,o.y,o.w,o.h),angle:o.angle};
+    if(o.k==="门槛"){
+      obj.rise=o.rise??2;
+      if(!Number.isFinite(obj.rise)||obj.rise<0||obj.rise>30)throw Error();
+    }
     if(Object.hasOwn(gaps,o.k)){
       obj.gap=o.gap??gaps[o.k];
       obj.inset=o.inset??0;
@@ -29,7 +33,7 @@ function planData(plan){
     return [label,x,y];
   });
   if(plan.dust!==undefined && (!Array.isArray(plan.dust)||plan.dust.length!==W*H||!plan.dust.every(x=>integer(x,0,3))))throw Error();
-  return {...(plan.dust?{dust:plan.dust}:{}),W,H,n,unit,diameter,height,margin,range,a:objects,labels:rooms,calibrated:!!plan.calibrated};
+  return {...(plan.dust?{dust:plan.dust}:{}),W,H,n,unit,diameter,height,margin,range,climb,a:objects,labels:rooms,calibrated:!!plan.calibrated};
 }
 function record(name){
   return JSON.stringify({format:"sweep-1",name,plan:planData(m)});

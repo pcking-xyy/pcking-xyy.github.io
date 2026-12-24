@@ -95,7 +95,7 @@ function findLayouts(){
   if(layoutAudit().open||!g.total){box.textContent="请先检查外墙和充电座位置。";return;}
   labWorker?.terminate();showLayout(null);
   box.textContent="正在逐件试摆，并对比机型库…";
-  const worker=labWorker=new Worker("lab-worker.js?v=space35");
+  const worker=labWorker=new Worker("lab-worker.js?v=life36");
   worker.onerror=()=>{if(worker===labWorker)box.textContent="计算失败，请重新比较。";};
   worker.onmessage=({data})=>{
     if(worker!==labWorker)return;

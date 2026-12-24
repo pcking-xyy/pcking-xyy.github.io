@@ -24,7 +24,7 @@ function quizRound(plan){
   $("quizStatus").textContent="正在寻找可以挪动的家具…";
   $("quizLegend").textContent="仅在户型副本中试摆，退出后保留原布局。";
   quizPaint();
-  const w=quizWorker=new Worker("challenge-worker.js?v=space35");
+  const w=quizWorker=new Worker("challenge-worker.js?v=life36");
   function fail(reason){
     if(game!==q) return;
     w.terminate();

@@ -4,14 +4,17 @@ const catalog=[
   ["小米 E10",325,325,80,"阿联酋","https://www.mi.com/ae-en/product/xiaomi-robot-vacuum-e10/specs/"],
   ["小米 S40C",340,340,97,"全球","https://www.mi.com/global/product/xiaomi-robot-vacuum-s40c/specs/"],
   ["小米 X20+",350,350,97,"全球","https://www.mi.com/global/product/xiaomi-robot-vacuum-x20-plus/specs/"],
+  ["小米 S20+",350,350,97,"全球","https://www.mi.com/global/product/xiaomi-robot-vacuum-s20-plus/specs/",[130,126,94]],
+  ["小米 X20 Pro",350,350,97,"全球","https://www.mi.com/global/product/xiaomi-robot-vacuum-x20-pro/specs/",[340,420,563]],
+  ["小米 S40",340,340,98,"全球","https://www.mi.com/global/product/xiaomi-robot-vacuum-s40/specs/",[130,121,95]],
   ["小米 S20",325,325,98,"英国","https://www.mi.com/uk/product/xiaomi-robot-vacuum-s20/specs/"],
   ["科沃斯 DEEBOT T30S",353,351,104,"美国","https://www.ecovacs.com/us/shop/deebot-robotic-vacuum-cleaner/deebot-t30s"]
-].map(([name,w,d,h,region,url],model)=>({model,name,w,d,h,region,url,diameter:Math.max(w,d)/10,height:h/10}));
+].map(([name,w,d,h,region,url,baseSize],model)=>({baseSize,model,name,w,d,h,region,url,diameter:Math.max(w,d)/10,height:h/10}));
 function sourceLink(o){
   return '<a href="'+o.url+'" target="_blank" rel="noopener noreferrer">'+o.region+'官网 ↗</a>';
 }
 function modelNote(){
-  return '<p class="modelNote">按官网机身长宽的较大值模拟圆形机身，净空包含 '+(m.margin??.5)+' cm 安全余量。统一模拟探测距离 1.45 m，算法、速度、能耗均用本站模型。分数只反映本次户型仿真，不能代表真机清洁性能。不同地区版本请核对规格。</p>';
+  return '<p class="modelNote">按官网机身长宽的较大值模拟圆形机身，净空包含 '+(m.margin??.5)+' cm 安全余量。所有机型共用越障上限 '+(m.climb??2)+' cm，统一模拟探测距离 1.45 m，算法、速度、能耗均用本站模型。分数只反映本次户型仿真，不能代表真机清洁性能。不同地区版本请核对规格。</p>';
 }
 function openCatalog(){
   if(document.body.classList.contains("cover"))tab(0);
@@ -27,7 +30,7 @@ function openCatalog(){
     btn("对比全部机型 →","closeFit();matchHome(true)","green")+'</div><div class="modelGrid">'+catalog.map(o=>{
       const grid=raster({...m,diameter:o.diameter,height:o.height});
       const below=grid.target.reduce((n,v,i)=>n+v*grid.beneath[i],0);
-      return '<article><div class="row spread"><b>'+o.name+'</b>'+sourceLink(o)+'</div><small>'+[o.w,o.d,o.h].join(" × ")+' mm</small><p>所需净空 <b>'+Number((o.height+(m.margin??.5)).toFixed(2))+' cm</b></p><div class="row spread"><span>'+(grid.total?'家具下可扫 '+areaText(below):'起点空间不足')+'</span>'+
+      return '<article><div class="row spread"><b>'+o.name+'</b>'+sourceLink(o)+'</div><small>'+[o.w,o.d,o.h].join(" × ")+' mm</small>'+(o.baseSize?'<small>基站 '+o.baseSize.join(" × ")+' mm</small>':"")+'<p>所需净空 <b>'+Number((o.height+(m.margin??.5)).toFixed(2))+' cm</b></p><div class="row spread"><span>'+(grid.total?'家具下可扫 '+areaText(below):'起点空间不足')+'</span>'+
         btn("套用尺寸","loadSize("+o.model+")","link")+'</div></article>';
     }).join("")+'</div><small>家具下可扫面积为几何估算。请先校准户型比例、支脚和净空。</small>';
 }

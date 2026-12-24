@@ -1,4 +1,4 @@
-if (typeof importScripts === "function" && typeof raster === "undefined") importScripts("world.js?v=space35");
+if (typeof importScripts === "function" && typeof raster === "undefined") importScripts("world.js?v=life36");
 const exterior=typeof require==="function" ? require("./world").exteriorCells : exteriorCells;
 const buildGrid = typeof require === "function" ? require("./world").raster : raster;
 

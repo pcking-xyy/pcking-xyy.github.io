@@ -194,7 +194,7 @@ function controls() {
 function hardware(key,value) {
   if(m[key]===value)return;
   m[key] = value;
-  if(key==="height"||key==="margin"){seeds=[];source=-1;}
+  if(key==="height"||key==="margin"||key==="climb"){seeds=[];source=-1;}
   saveDraft();
   cancel();
   g = raster(m);
@@ -421,7 +421,7 @@ function start(box = null, script = null) {
   controls();
   paint();
   let pending = [];
-  const job = worker = new Worker(lifeType ? "scene-worker.js?v=space35" : "engine.js?v=space35");
+  const job = worker = new Worker(lifeType ? "scene-worker.js?v=life36" : "engine.js?v=life36");
   worker.onerror = () => {
     if(job!==worker)return;
     cancel();

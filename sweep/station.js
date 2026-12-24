@@ -74,6 +74,7 @@ function stationTools(){
     return;
   }
   $("labSide").innerHTML='<h3>沿墙找位置</h3><p>填写含两侧余量的安装宽度、基站深度和前方留空。默认值仅作演示，请核对机型说明书。</p>'+
+    '<label>参考基站外形<select id="siteSpec"><option value="">自定义安装空间</option>'+catalog.filter(o=>o.baseSize).map(o=>opt(o.name,o.model)).join("")+'</select></label><p id="siteSize"></p>'+
     '<form id="siteForm">'+["安装宽","基站深","前方留空"].map((s,i)=>'<label>'+s+' <input type="number" min="1" max="500" step=".1" required value="'+[45,45,100][i]+'"> cm</label>').join(" ")+
     '<button class="green wide">查找候选位置</button></form><div id="siteResults" aria-live="polite"></div>'+
     '<small>按网格向上取整，避开家具、地毯和已知门洞。请实地核对插座、上下水、上盖开启与门扇。应用只移动充电座，安装框不占用仿真地面。</small>';
@@ -83,10 +84,18 @@ function stationTools(){
     $("siteResults").replaceChildren();labCanvas();
     $("labKey").textContent="尺寸已修改，请重新查找";
   };
+  $("siteSpec").onchange=()=>{
+    const ref=catalog[$("siteSpec").value],size=ref?.baseSize;
+    $("siteSize").innerHTML=size?size.join(" × ")+" mm · "+sourceLink(ref)+"<br>按前两项预填宽、深，请核对摆放方向并补足安装余量。仅参考基站外形，机身沿用当前户型。":"";
+    const fields=form.querySelectorAll("input");
+    fields[0].value=size?size[0]/10:45;
+    fields[1].value=size?size[1]/10:45;
+    form.oninput();
+  };
   form.onsubmit=e=>{
     e.preventDefault();form.oninput();
     const [width,depth,front]=Array.from(form.querySelectorAll("input"),el=>el.valueAsNumber);
-    const w=labWorker=new Worker("lab-worker.js?v=space35");
+    const w=labWorker=new Worker("lab-worker.js?v=life36");
     $("labKey").textContent="正在检查靠墙空间与进出路线…";
     w.onmessage=({data})=>{
       if(w!==labWorker)return;

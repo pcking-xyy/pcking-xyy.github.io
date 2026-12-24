@@ -27,7 +27,7 @@ function matchHome(real=false,guide=null){
   if(fitData?.key===key)return showFit();
   $("fitExit").textContent="取消测试";
   $("fitBody").innerHTML='<progress max="'+count+'"  value="0" id="fitProgress"></progress><p id="fitStep">正在准备户型…</p><small>在本机逐组模拟。首次探索从空白地图开始，熟悉后清扫使用完整地图。'+(lifeType?sceneTitle(settings)+"，所有配置共用事件计划。":"普通家庭，无临时干扰。")+'</small>';
-  const job=fitJob=new Worker("match-worker.js?v=space35");
+  const job=fitJob=new Worker("match-worker.js?v=life36");
   function fail(message){
     if(job!==fitJob)return;
     job.terminate();

@@ -32,6 +32,7 @@ const sizes = {
   玩具: [2, 2],
   宠物碗: [2, 2],
   垃圾桶: [3, 3],
+  门槛: [7, 1],
   地毯: [19, 24],
   橱柜: [7, 18],
   充电座: [3, 3],
@@ -188,7 +189,7 @@ function raster(m) {
       dock = (y + 1) * W + x + 1;
       continue;
     }
-    if (k === "地毯") continue;
+    if (k === "地毯" || (k==="门槛" && (o.rise??2)<=(m.climb??2))) continue;
     if (clearance(o,m)>=0) {
       for(let j=y;j<y+h;j++)beneath.fill(1,j*W+x,j*W+x+w);
       for(const [i,j] of feet(o)) fill(i,j,1,1);

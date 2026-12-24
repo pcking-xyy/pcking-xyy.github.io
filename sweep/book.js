@@ -33,23 +33,23 @@ async function generateBook(config){
   try{
     const stampKey=JSON.stringify([m,settings,c,layoutName,kind,rules,guide,sameFit&&fitData.strict,runMode,source,ownRuns,config.robot,config.scheduleLabel,new Date().toDateString()]);
     if(bookCache?.key===stampKey&&bookCache.runs===runs)return showBook();
-    body.innerHTML='<div class="bookWait"><h3>正在为当前户型生成报告</h3><p>计算全部在本机完成。关闭窗口可停止计算。</p><p id="bFit">对比 7 款机身</p><p id="bTrial">检查户型与清扫路径</p><p id="bWeek">模拟一周作息</p></div>';
+    body.innerHTML='<div class="bookWait"><h3>正在为当前户型生成报告</h3><p>计算全部在本机完成。关闭窗口可停止计算。</p><p id="bFit">对比 '+catalog.length+' 款机身</p><p id="bTrial">检查户型与清扫路径</p><p id="bWeek">模拟一周作息</p></div>';
     const job=(...args)=>bookTask(session,...args);
-    const plans=weekPlanKey===JSON.stringify([m,c])?weekPlans:job("week-worker.js?v=space35",{m,c},data=>{
+    const plans=weekPlanKey===JSON.stringify([m,c])?weekPlans:job("week-worker.js?v=life36",{m,c},data=>{
       $("bWeek").textContent=data.results?"✓ 七日计划已就绪":"模拟一周作息　"+data.day+" / "+data.total;
       return data.results;
     });
     if(Array.isArray(plans))$("bWeek").textContent="✓ 使用本户型的七日计划";
-    const candidates=useFit?fitData:job("match-worker.js?v=space35",{plan:m,guide,settings,models:catalog},data=>{
-      $("bFit").textContent=data.rows?"✓ 机身测配已完成":"机身与算法对比　"+data.count+" / "+(guide?126:42);
+    const candidates=useFit?fitData:job("match-worker.js?v=life36",{plan:m,guide,settings,models:catalog},data=>{
+      $("bFit").textContent=data.rows?"✓ 机身测配已完成":"机身与算法对比　"+data.count+" / "+(guide?18:6)*catalog.length;
       return data.rows&&{...data,strict:sameFit&&fitData.strict};
     });
     if(useFit)$("bFit").textContent="✓ 使用本户型的机身测配";
     const pending=[];
-    const results=ownRuns?runs:job(lifeType?"scene-worker.js?v=space35":"engine.js?v=space35",{
+    const results=ownRuns?runs:job(lifeType?"scene-worker.js?v=life36":"engine.js?v=life36",{
       m,settings,ids:[0,1,2].map(i=>runMode*3+i),seed:runMode===0?null:g.wall.map(x=>x+1)
     },data=>{if(data==="done")return pending;pending.push(data);});
-    const diag=job("diagnose.js?v=space35",m,d=>d);
+    const diag=job("diagnose.js?v=life36",m,d=>d);
     const trial=Promise.all([results,diag]).then(pair=>{
       if(bookSession===session)$("bTrial").textContent="✓ 户型与路线已就绪";
       return pair;
@@ -128,7 +128,7 @@ function makeSheets({config,routes,d,fit,rank,schedules,c,runMode,ownRuns}){
   text("试扫机身可扫面积",406,240,16,muted);
   text(areaText(g.total),404,282,34,green,true);
   text("直径 "+(m.diameter??35)+" cm   ·   高度 "+(m.height??9.5)+" cm",406,314);
-  text("含安全余量，需净空 ≥ "+mm+" cm",406,345);
+  text("含安全余量，需净空 ≥ "+mm+" cm · 越障 "+(m.climb??2)+" cm",406,345,15);
   text("已实测 "+plan.filter(o=>o.o.measured).length+" / "+plan.length+" 件支脚家具",406,377);
   text("红色盲区 "+areaText(d.blind.length)+(first?" · 黄框为优先测量位置":""),406,407);
   text(m.n<0&&!m.calibrated?"图纸未标定，面积与距离为估计值":"每格 "+num(m.unit*100)+" cm · 需核对窄缝尺寸",406,438,15,amber);
@@ -136,14 +136,14 @@ function makeSheets({config,routes,d,fit,rank,schedules,c,runMode,ownRuns}){
   text(first?"优先测量 "+first.o.k+" #"+(first.i+1)+" 底部，估计净空 "+gapValue(first.o)+" cm，影响 "+first.n+" 款机身。":"当前误差范围内，没有待测家具跨过候选机身的高度门槛。",56,500,16,amber,true,680);
   const move=d.moves[0];
   text(move?"可试将"+move.next.k+" #"+(move.i+1)+"向"+move.dir+"移 "+num(move.step*m.unit*100)+" cm，预计新增可扫 "+areaText(move.gain)+"。":"确认门洞、桌腿与最低悬垂物的位置，再确定机身尺寸。",56,527,15,amber);
-  section("02","七款机身对比   /   熟悉后清扫",584);
+  section("02",catalog.length+" 款机身对比   /   熟悉后清扫",584);
   text("最低覆盖 "+gate+"%   ·   "+(maxMinutes?maxMinutes+" 分钟内":"不限时")+"   ·   "+(mustDock?"必须返航":"允许未返航")+"   ·   "+sceneNames[fit.settings.type]+"   ·   共同基准 "+areaText(fit.common),40,616,15,muted);
   const cols=[51,255,396,534,638],widths=[195,132,130,90,110];
   line(["机型","直径 × 高度 (cm)","模拟算法","覆盖率","适配 / 100"],650,cols,widths,true);
   for(const o of catalog)if(!modelRows.some(r=>r.model===o.model))modelRows.push({model:o.model});
   modelRows.forEach((r,i)=>{
-    const y=682+i*36,o=catalog[r.model];
-    if(i%2===0)box(40,y-24,714,34,r.ok?"#e7f3ed":"#f1f3ef",5);
+    const y=675+i*26,o=catalog[r.model];
+    if(i%2===0)box(40,y-18,714,25,r.ok?"#e7f3ed":"#f1f3ef",5);
     line([o.name,o.diameter+" × "+o.height,names[r.id]||"无法出发",r.total?num(r.coverage)+"%":"—",r.ok?r.pts.toFixed(2):r.fail?.[0]||"未入选"],y,cols,widths);
   });
   function winner(r){
@@ -182,7 +182,7 @@ function makeSheets({config,routes,d,fit,rank,schedules,c,runMode,ownRuns}){
     text(trips.length?trips.slice(0,2).map(t=>weekClock(t.start)).join(" / "):day.log.length?"跳过":"休息",x-9,791,14,muted,false,89);
     if(trips.length>2)text(trips.slice(2).map(t=>weekClock(t.start)).join(" / "),x-9,813,14,muted,false,89);
   });
-  text("柱高为日末积灰量，时间含续扫。全周出发 "+w.trips+" 趟，累计清除 "+num(w.removal)+"%。",40,868,15,muted);
+  text("预计需人工处理 "+w.assists+" 次 · 含续扫出发 "+w.trips+" 趟，累计清除 "+num(w.removal)+"%。",40,868,15,muted);
   text("平均积灰 "+Math.round(w.avg)+" 单位   ·   在家清扫 "+Math.round(w.disturb)+" 分钟   ·   耗电约 "+num(w.energy/100)+" 次满电",40,909,17,green,true);
   text(w.failed||w.missed?"存在未返航或未执行任务，请核对户型、充电与休息时段。":"与"+(config.scheduleLabel==="默认作息"?"默认":"设定")+"安排相比，平均积灰变化 "+Math.round(w.avg-mine.avg)+" 单位，在家运行时间变化 "+Math.round(w.disturb-mine.disturb)+" 分钟。",40,948,16,ink,false,708);
   text("周计划按试扫机身与完整地图另行试算。优先返航和任务完成，再权衡积灰、打扰与耗电。",40,1009,15,muted);

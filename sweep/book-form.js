@@ -38,8 +38,9 @@ function openBook(){
           ${field("bDiameter","直径 (cm)",25,50,.1)+field("bHeight","高度 (cm)",4,25,.01)}
           <label>探测距离<select id="bRange">${[.8,1.45,2.5].map(x=>opt(x+" m",x)).join("")}</select></label>
           ${field("bMargin","安全余量 (cm)",0,5,.1)}
+          ${field("bClimb","统一越障上限 (cm)",0,10,.1)}
         </div>
-        <small>这台机身用于空间诊断、路线试扫和周计划。选购页另用 7 款官网尺寸与 6 种模拟算法对比。厂商未提供的性能采用统一仿真假设。</small>
+        <small>这台机身用于空间诊断、路线试扫和周计划。选购页另用 ${catalog.length} 款官网尺寸与 6 种模拟算法对比。厂商未提供的性能采用统一仿真假设。</small>
       </article>
       <article><h3>03　设置家庭需求</h3>
         <div class="weekFields">
@@ -97,6 +98,7 @@ function editBook(){
 function fillBodySize(keepSize=false){
   const plan=bookHomes[+$("bHome").value].plan,type=$("bRobot").value;
   const o=catalog[type]||plan;
+  if(!keepSize)$("bClimb").value=plan.climb??2;
   if(type!=="custom"||!keepSize){
     $("bDiameter").value=o.diameter??35;$("bHeight").value=o.height??9.5;
     $("bRange").value=catalog[type]?1.45:plan.range??1.45;
@@ -106,6 +108,7 @@ function fillBodySize(keepSize=false){
 }
 function reviewBook(){
   const home=bookHomes[+$("bHome").value],plan={...home.plan},type=$("bRobot").value;
+  if(+$("bClimb").value!==(plan.climb??2))plan.climb=+$("bClimb").value;
   if(type!=="plan")Object.assign(plan,{diameter:+$("bDiameter").value,height:+$("bHeight").value,range:+$("bRange").value,margin:+$("bMargin").value});
   const sampleHome=plan.n>=0,kind=sampleHome?"样板房体验报告":"我的家庭报告";
   const robot=catalog[type]?.name||(type==="custom"?"自定义机身":plan.height==null&&plan.diameter==null?"默认模拟机身":"户型机身");
@@ -118,7 +121,7 @@ function reviewBook(){
   $("bOrigin").className=sampleHome?"warning":"modelNote";
   $("bOrigin").textContent=sampleHome?"来自样板房「"+houses[plan.n]+"」。即使修改或另存，仍按示例标注。":"自有户型 · "+(plan.calibrated?"已标定比例":"尚未标定，面积与距离仅供估计");
   $("bWeights").textContent=fitLabels.map((x,i)=>x+" "+importance[i]).join(" · ");
-  $("bWhen").textContent=scheduleLabel+" · "+c.days.length+" 天 / 周 · "+weekClock(c.time)+" 启动，"+weekClock(c.wake)+" 起床，"+weekClock(c.bed)+" 入睡。"+(c.atHome?"全天在家。":"工作日 "+weekClock(c.leave)+" – "+weekClock(c.home)+" 离家。")+(c.rest?weekClock(c.nap)+" – "+weekClock(c.endNap)+" 午休。":"无午休限制。")+(c.pet?"养宠 · ":"")+sceneNames[c.activity]+" · "+names[c.id];
+  $("bWhen").textContent=scheduleLabel+" · "+c.days.length+" 天 / 周 · "+weekClock(c.time)+" 启动，"+weekClock(c.wake)+" 起床，"+weekClock(c.bed)+" 入睡。"+(c.atHome?"全天在家。":"工作日 "+weekClock(c.leave)+" – "+weekClock(c.home)+" 离家。")+(c.rest?weekClock(c.nap)+" – "+weekClock(c.endNap)+" 午休。":"无午休限制。")+(c.rescue?"未返航次晨人工放回。":"")+(c.pet?"养宠 · ":"")+sceneNames[c.activity]+" · "+names[c.id];
   const warn=$("basisWarning");
   warn.textContent="";
   if(!bookForm.checkValidity()){
