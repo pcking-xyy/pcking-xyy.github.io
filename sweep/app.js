@@ -421,7 +421,7 @@ function start(box = null, script = null) {
   controls();
   paint();
   let pending = [];
-  const job = worker = new Worker(lifeType ? "scene-worker.js?v=ins1" : "engine.js?v=ins1");
+  const job = worker = new Worker(lifeType ? "scene-worker.js?v=space35" : "engine.js?v=space35");
   worker.onerror = () => {
     if(job!==worker)return;
     cancel();

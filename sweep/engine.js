@@ -1,7 +1,7 @@
-if (typeof importScripts === "function") importScripts("world.js?v=h21");
+if (typeof importScripts === "function") importScripts("world.js?v=space35");
 if (typeof require === "function") global.raster = require("./world.js").raster;
 function run(m, id, seed, box = null, script = null, continuation = null) {
-  const { N, W, H, unit, wall, dock, offset, brush, dirs, total, valid } =
+  const { N, W, H, unit, wall, dock, offset, brush, dirs, total, valid, shift } =
     raster(m);
   if (!total) throw Error("请把充电座移到有足够空间的地面");
   let known = seed ? Uint8Array.from(seed) : new Uint8Array(N),
@@ -38,7 +38,11 @@ function run(m, id, seed, box = null, script = null, continuation = null) {
     temporary.fill(0);
     if(obj)for (const v of obj.cells) {
       temporary[v] = 1;
-      for (const d of offset) forbidden[v + d] = 1;
+      for (const d of offset) {
+        forbidden[v+d]=1;
+        if(shift[v+d-1]===1)forbidden[v+d-1]=1;
+        if(shift[v+d-W]===2)forbidden[v+d-W]=1;
+      }
     }
   }
   install(box);
@@ -95,12 +99,12 @@ function run(m, id, seed, box = null, script = null, continuation = null) {
     known[v] = wall[v] ? 2 : 1;
     seenAt[v] = frames.length;
     delta++;
-    if (wall[v]) for (let d of offset) blocked[v + d] = 1;
+    if (wall[v]) for (let d of offset) if(!shift[v+d])blocked[v+d]=1;
   }
   for (let v = 0; v < N; v++)
     if (known[v]) {
       seenAt[v] = 0;
-      if (known[v] === 2) for (let d of offset) blocked[v + d] = 1;
+      if (known[v] === 2) for (let d of offset) if(!shift[v+d])blocked[v+d]=1;
     }
   let scanned = new Uint8Array(N);
   function sense() {
@@ -488,7 +492,7 @@ function run(m, id, seed, box = null, script = null, continuation = null) {
       route = [];
       continue;
     }
-    let hit = offset.find((d) => wall[next + d]);
+    let hit = shift[next]?undefined:offset.find((d) => wall[next + d]);
     if (hit !== undefined) {
       observe(next + hit);
       route = [];
@@ -497,10 +501,13 @@ function run(m, id, seed, box = null, script = null, continuation = null) {
     let diff = next - p,
       turn = previous && previous !== diff ? (previous === -diff ? 2 : 1) : 0;
     turns += turn;
-    t += step + turn * 0.65;
-    energy += unit * 0.13 + turn * 0.045 + (step + turn * 0.65) * 0.006;
+    const length=shift[p]||shift[next]?Math.hypot(
+      diff%W+.5*((shift[next]===1)-(shift[p]===1)),
+      Math.trunc(diff/W)+.5*((shift[next]===2)-(shift[p]===2))):1;
+    t += step*length + turn * 0.65;
+    energy += unit*length * 0.13 + turn * 0.045 + (step*length + turn * 0.65) * 0.006;
     previous = diff;
-    moves++;
+    moves+=length;
     p = next;
   }
   return {

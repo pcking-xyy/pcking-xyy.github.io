@@ -2,7 +2,8 @@ const mapBases=new WeakMap();
 // Interpolate only between recorded neighbours. Turning precedes travel.
 function robotPose(r,idx,time,g) {
   const frame=r.frames[idx], next=r.frames[idx+1], pos=frame[0];
-  let x=pos%g.W+.5, y=Math.floor(pos/g.W)+.5;
+  const sx=p=>g.shift?.[p]===1?.5:0,sy=p=>g.shift?.[p]===2?.5:0;
+  let x=pos%g.W+.5+sx(pos), y=Math.floor(pos/g.W)+.5+sy(pos);
   let previous=0;
   for(let i=idx; i>0 && !previous; i--)
     previous=r.frames[i][0]-r.frames[i-1][0];
@@ -10,13 +11,14 @@ function robotPose(r,idx,time,g) {
   const angle=d=>Math.atan2(Math.trunc(d/g.W),d%g.W);
   const from=angle(previous||step||-g.W);
   if(!step) return {x,y,heading:from};
-  const duration=next[1]-frame[1], turn=Math.max(0,duration-g.unit/.3);
+  const dx=step%g.W+sx(next[0])-sx(pos),dy=Math.trunc(step/g.W)+sy(next[0])-sy(pos);
+  const duration=next[1]-frame[1], turn=Math.max(0,duration-Math.hypot(dx,dy)*g.unit/.3);
   const elapsed=Math.max(0,time-frame[1]);
   const progress=Math.min(1,Math.max(0,(elapsed-turn)/(duration-turn)));
   const arc=angle(step)-from;
   const rotation=turn>1e-6?Math.min(1,elapsed/turn):1;
   const heading=from+Math.atan2(Math.sin(arc),Math.cos(arc))*rotation;
-  return {x:x+progress*(step%g.W),y:y+progress*Math.trunc(step/g.W),heading};
+  return {x:x+progress*dx,y:y+progress*dy,heading};
 }
 function draw(canvas, m, g, r, idx, view, edit, sel, time=at, resolution=15) {
   const c = canvas.getContext("2d"),
@@ -338,7 +340,7 @@ function draw(canvas, m, g, r, idx, view, edit, sel, time=at, resolution=15) {
       c.beginPath();
       for (let j = 0; j <= idx; j++) {
         let v = r.frames[j][0];
-        c.lineTo((v % W) + 0.5, Math.floor(v / W) + 0.5);
+        c.lineTo((v % W) + (g.shift[v]===1?1:.5), Math.floor(v / W) + (g.shift[v]===2?1:.5));
       }
       c.lineTo(pose.x,pose.y);
       c.lineJoin="round";

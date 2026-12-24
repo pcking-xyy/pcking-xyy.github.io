@@ -1,4 +1,5 @@
 const assert=require("node:assert/strict");
+const run=require("./engine");
 const {raster,sample}=require("./world");
 const {readFileSync}=require("node:fs");
 const centreMap=new Function("raster",readFileSync(__dirname+"/picker.js","utf8")+";return centreMap")(raster);
@@ -10,7 +11,16 @@ for(const unit of [.12,.09]){
     {x:cells(1.8)-1,y:y-1,w:3,h:3,k:"充电座"}];
   for(const diameter of [30,32.5,35.3,37]){
     const g=centreMap({W,H,a,unit},{diameter,height:8});
-    assert.equal(g.reach[(cells(2.7)*g.stride+cells(5.4))*g.scale],Number(diameter<36));
+    assert.equal(g.reach[cells(2.7)*W+cells(5.4)],Number(diameter<36));
+    const plan={W,H,a,unit,diameter,height:8};
+    const clean=centreMap(plan,plan,true);
+    assert.equal(clean.area,g.grid.total*unit**2);
+    for(const id of [0,3,4,5]){
+      const result=run(plan,id,id?g.grid.wall.map(x=>x+1):null);
+      assert.equal(result.frames.some(([p])=>p%W>W*.65),diameter<36);
+      assert(result.home);
+      assert(result.frames.every(([p])=>g.grid.reach[p]));
+    }
   }
 }
 for(let i=0;i<6;i++){

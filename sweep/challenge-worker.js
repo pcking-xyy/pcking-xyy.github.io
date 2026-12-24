@@ -1,5 +1,5 @@
 // Reuse the same planner and placement checks as the simulation and report.
-importScripts("engine.js?v=h21", "diagnose.js?v=h21");
+importScripts("engine.js?v=space35", "diagnose.js?v=space35");
 function trial(plan) {
   const grid = raster(plan);
   const result = run(plan, 5, grid.wall.map(v=>v+1));

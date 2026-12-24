@@ -81,7 +81,7 @@ function editor() {
     btn("连续放置 / 批量生成","openPlacement()","placementEntry")+
     '</div><div class="row">'+furnitureButtons(looseItems)+'</div></div>'+
     '<p>点按添加，拖动摆放。选中后按 Delete 删除。</p>'+
-    '<div class="row editExtras">'+btn("选中充电座", "selectDock()")+
+    '<div class="row editExtras">'+btn("选中充电座", "selectDock()")+btn("基站选址","openLab(2)")+
     (!src&&m.labels.length?btn("修改房间名","renameRooms()"):"")+
     '</div><details class="gear"><summary>编辑快捷键</summary><p>Delete / Backspace 删除 · R 旋转<br>Ctrl + D 复制 · Ctrl + Z 撤销<br>方向键移动一格 · Esc 取消选中<br>Mac 可用 ⌘ 代替 Ctrl。</p></details>'+
     '<details class="gear" '+(src&&!m.calibrated?"open":"")+'><summary>图纸比例'+(src?"与墙线识别":"")+' · 每格 '+(m.unit*100).toFixed(1)+' cm</summary>'+

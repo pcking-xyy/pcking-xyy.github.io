@@ -1,6 +1,7 @@
-importScripts("world.js?v=h21","diagnose.js?v=lab1","scenes.js?v=life1");
-onmessage=({data:{plan,models,locked}})=>{
+importScripts("world.js?v=space35","diagnose.js?v=space35","scenes.js?v=life1","station.js?v=space35");
+onmessage=({data:{plan,models,locked,maxMove=75,station}})=>{
   try{
+    if(station)return postMessage({stations:stationSites(plan,station)});
     const base=raster(plan),choices=[],seen=new Set();
     const gaps=doorGaps(plan).flatMap(o=>o.cells.map(p=>({x:p%plan.W,y:Math.floor(p/plan.W),w:1,h:1})));
     const root={...plan,openings:[...(plan.openings||[]),...gaps]};
@@ -27,10 +28,10 @@ onmessage=({data:{plan,models,locked}})=>{
     for(const model of [null,alternative]){
       if(model===undefined)continue;
       const house=model?{...root,diameter:model.diameter,height:model.height}:root;
-      for(const first of diagnose(house,false,locked).moves){
+      for(const first of diagnose(house,false,locked,maxMove).moves){
         const h=place(house,first);
         evaluate(place(root,first),[first]);
-        for(const second of diagnose(h,false,[...locked,first.i]).moves)
+        for(const second of diagnose(h,false,[...locked,first.i],maxMove).moves)
           evaluate(place(place(root,first),second),[first,second]);
       }
     }

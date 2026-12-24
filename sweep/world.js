@@ -125,6 +125,47 @@ function sample(n = 0) {
   ];
   return { W, H, a, labels, n, unit: 0.125 };
 }
+// In an even-width gap the centreline lies between cells. Keep the original
+// cell IDs for sensing and cleaning, and move only the physical waypoint.
+// Check the entire segment to every valid neighbour before adding a waypoint.
+function fitLanes(W,H,wall,valid,dock,r,dirs){
+  const shift=new Uint8Array(W*H);
+  if(Math.ceil(2*r-1e-8)%2)return shift;
+  function clear(x,y,u,v){
+    if(Math.min(x,y,W-x,H-y)<r-1e-8)return false;
+    const dx=u-x,dy=v-y,len=dx*dx+dy*dy;
+    for(let j=Math.max(0,Math.floor(Math.min(y,v)-r));j<Math.min(H,Math.max(y,v)+r);j++)
+      for(let i=Math.max(0,Math.floor(Math.min(x,u)-r));i<Math.min(W,Math.max(x,u)+r);i++){
+        if(!wall[j*W+i])continue;
+        const a=Math.max(i-x,0,x-i-1),b=Math.max(j-y,0,y-j-1);
+        if(a*a+b*b<r*r-1e-8)return false;
+        if(!len)continue;
+        // The other endpoint is already valid. A closer interior point
+        // must project onto a corner of this unit obstacle.
+        for(let h=j;h<=j+1;h++)for(let k=i;k<=i+1;k++){
+          const t=((k-x)*dx+(h-y)*dy)/len;
+          if(t>0&&t<1&&(x+t*dx-k)**2+(y+t*dy-h)**2<r*r-1e-8)return false;
+        }
+      }
+    return true;
+  }
+  const original=valid.slice();
+  for(let p=W+1;p<valid.length-W-1;p++){
+    if(original[p]||wall[p]||p===dock||p%W===0||p%W===W-1)continue;
+    for(const axis of [1,2]){
+      const d=axis===1?1:W;
+      if(original[p+d]||wall[p+d])continue;
+      const x=p%W+.5+(axis===1?.5:0),y=Math.floor(p/W)+.5+(axis===2?.5:0);
+      if(!clear(x,y,x,y))continue;
+      if(dirs.some(step=>{
+        const q=p+step;
+        return valid[q]&&!clear(x,y,q%W+.5+(shift[q]===1?.5:0),Math.floor(q/W)+.5+(shift[q]===2?.5:0));
+      }))continue;
+      valid[p]=1;shift[p]=axis;break;
+    }
+  }
+  return shift;
+}
 function raster(m) {
   let { W, H, a, unit } = m,
     N = W * H,
@@ -184,6 +225,7 @@ function raster(m) {
       !offset.some((d) => wall[p + d])
     )
       valid[p] = 1;
+  const shift=fitLanes(W,H,wall,valid,dock,r,dirs);
   let q = valid[dock] ? [dock] : [];
   if (q.length) reach[dock] = 1;
   for (let i = 0; i < q.length; i++) {
@@ -203,6 +245,7 @@ function raster(m) {
     wall,
     dock,
     beneath,
+    shift,
     radius: r,
     offset,
     brush,

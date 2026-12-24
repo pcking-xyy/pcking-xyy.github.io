@@ -22,10 +22,11 @@ function openLab(n){
   $("lab").oncancel=e=>{e.preventDefault();closeLab();};
   $("lab").scrollTop=0;
   labMode=n;labView=-1;labSelected=null;
-  $("labTitle").textContent=n?"灰尘集中在哪里？":"挪家具，还是换机身？";
+  $("labTitle").textContent=n===2?"充电座放在哪里？":n?"灰尘集中在哪里？":"挪家具，还是换机身？";
   document.querySelectorAll("#lab .tabs button").forEach((el,i)=>el.classList.toggle("active",i===n));
   const canvas=$("labMap");
   canvas.onpointerdown=canvas.onpointerup=canvas.onpointermove=canvas.onpointercancel=null;
+  if(n===2)return stationTools();
   if(n&&labOutside[g.dock]){
     labCanvas();
     $("labKey").textContent="未能区分室内与室外。";
@@ -44,9 +45,11 @@ function labCanvas(plan=m,grid=g){
   c.setTransform(cv.width/g.W,0,0,cv.height/g.H,0,0);
   return c;
 }
+let moveBudget=75;
 function layoutTools(){
   labSelected=null;
-  $("labSide").innerHTML='<h3>先锁定不想移动的家具</h3><p>点地图上的家具锁定，再点解锁。墙体、柜体与充电座固定。每件最多平移 75 cm。</p><div id="lockInfo"></div><div class="labTools">'+btn("比较布局方案","findLayouts()","green")+btn("解除锁定","labWorker?.terminate();labWorker=null;labLocks.clear();layoutTools()")+'</div><div id="layoutChoices"></div>';
+  $("labSide").innerHTML='<h3>先锁定不想移动的家具</h3><p>点地图上的家具锁定，再点解锁。墙体、柜体与充电座固定。按可扫面积比较改造前后。</p><label>每件最多平移 <select id="moveLimit" onchange="moveBudget=+this.value;labWorker?.terminate();labWorker=null;layoutTools()"><option value="25">25 cm</option><option value="50">50 cm</option><option value="75">75 cm</option></select></label><div id="lockInfo"></div><div class="labTools">'+btn("比较布局方案","findLayouts()","green")+btn("解除锁定","labWorker?.terminate();labWorker=null;labLocks.clear();layoutTools()")+'</div><div id="layoutChoices"></div>';
+  $("moveLimit").value=moveBudget;
   $("lockInfo").textContent="已锁定 "+labLocks.size+" 件";
   $("labMap").onpointerdown=e=>{
     const [x,y]=labPoint(e);
@@ -92,7 +95,7 @@ function findLayouts(){
   if(layoutAudit().open||!g.total){box.textContent="请先检查外墙和充电座位置。";return;}
   labWorker?.terminate();showLayout(null);
   box.textContent="正在逐件试摆，并对比机型库…";
-  const worker=labWorker=new Worker("lab-worker.js?v=lab1");
+  const worker=labWorker=new Worker("lab-worker.js?v=space35");
   worker.onerror=()=>{if(worker===labWorker)box.textContent="计算失败，请重新比较。";};
   worker.onmessage=({data})=>{
     if(worker!==labWorker)return;
@@ -103,14 +106,14 @@ function findLayouts(){
     const labels=["仅挪一件","保留机身","只换机身","最大可扫面积"];
     box.innerHTML=labOptions.map((v,i)=>{
       if(!v)return '<p>'+labels[i]+' · 未找到增益</p>';
-      const changes=[v.model?.name,...v.moves.map(o=>o.next.k+" #"+(o.i+1)+" 向"+o.dir+"移 "+num(o.step*m.unit*100)+" cm")].filter(Boolean);
+      const changes=[v.steps?"共移动 "+num(v.steps*m.unit*100)+" cm":"无需移动家具",v.model?.name,...v.moves.map(o=>o.next.k+" #"+(o.i+1)+" 向"+o.dir+"移 "+num(o.step*m.unit*100)+" cm")].filter(Boolean);
       return '<button class="labChoice" data-i="'+i+'" onclick="showLayout('+i+')"><b>+'+areaText(v.gain)+'</b>'+labels[i]+'<small>'+changes.join(" · ")+'</small></button>';
     }).join("")+
       '<p>从最多 24 件家具中逐步试摆至多两件，再比较机型库尺寸。仅估算可扫面积，方案可能相同。请核对门扇和日常通道。</p>'+
       (first<0?"":'<div class="labTools">'+btn("看原图","showLayout(null)")+'<button class="green" id="applyLayout" onclick="applyLayout()">应用并重新仿真</button></div><small>将重建地图，保留探测距离。可在编辑器撤销。</small>');
     if(first>=0)showLayout(first);
   };
-  worker.postMessage({plan:m,models:catalog,locked:[...labLocks]});
+  worker.postMessage({plan:m,maxMove:moveBudget,models:catalog,locked:[...labLocks]});
 }
 function applyLayout(){
   if(!labSelected)return;

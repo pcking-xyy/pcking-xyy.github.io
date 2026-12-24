@@ -35,21 +35,21 @@ async function generateBook(config){
     if(bookCache?.key===stampKey&&bookCache.runs===runs)return showBook();
     body.innerHTML='<div class="bookWait"><h3>正在为当前户型生成报告</h3><p>计算全部在本机完成。关闭窗口可停止计算。</p><p id="bFit">对比 7 款机身</p><p id="bTrial">检查户型与清扫路径</p><p id="bWeek">模拟一周作息</p></div>';
     const job=(...args)=>bookTask(session,...args);
-    const plans=weekPlanKey===JSON.stringify([m,c])?weekPlans:job("week-worker.js?v=w29",{m,c},data=>{
+    const plans=weekPlanKey===JSON.stringify([m,c])?weekPlans:job("week-worker.js?v=space35",{m,c},data=>{
       $("bWeek").textContent=data.results?"✓ 七日计划已就绪":"模拟一周作息　"+data.day+" / "+data.total;
       return data.results;
     });
     if(Array.isArray(plans))$("bWeek").textContent="✓ 使用本户型的七日计划";
-    const candidates=useFit?fitData:job("match-worker.js?v=guide1",{plan:m,guide,settings,models:catalog},data=>{
+    const candidates=useFit?fitData:job("match-worker.js?v=space35",{plan:m,guide,settings,models:catalog},data=>{
       $("bFit").textContent=data.rows?"✓ 机身测配已完成":"机身与算法对比　"+data.count+" / "+(guide?126:42);
       return data.rows&&{...data,strict:sameFit&&fitData.strict};
     });
     if(useFit)$("bFit").textContent="✓ 使用本户型的机身测配";
     const pending=[];
-    const results=ownRuns?runs:job(lifeType?"scene-worker.js?v=ins1":"engine.js?v=ins1",{
+    const results=ownRuns?runs:job(lifeType?"scene-worker.js?v=space35":"engine.js?v=space35",{
       m,settings,ids:[0,1,2].map(i=>runMode*3+i),seed:runMode===0?null:g.wall.map(x=>x+1)
     },data=>{if(data==="done")return pending;pending.push(data);});
-    const diag=job("diagnose.js?v=lab1",m,d=>d);
+    const diag=job("diagnose.js?v=space35",m,d=>d);
     const trial=Promise.all([results,diag]).then(pair=>{
       if(bookSession===session)$("bTrial").textContent="✓ 户型与路线已就绪";
       return pair;

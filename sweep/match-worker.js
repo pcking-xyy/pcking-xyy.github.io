@@ -1,4 +1,4 @@
-importScripts("engine.js?v=life1","scenes.js?v=life1");
+importScripts("engine.js?v=space35","scenes.js?v=life1");
 onmessage=({data:{plan,settings,models,guide}})=>{
   try {
     const script=settings.type?makeScene(plan,raster(plan),settings):null;

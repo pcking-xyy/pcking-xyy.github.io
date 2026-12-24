@@ -40,7 +40,7 @@ function openWeek(){
 }
 function runWeek(){
   $("weekBody").innerHTML='<h3>正在试跑一周安排…</h3><p id="weekStep">准备地图</p><progress id="weekProgress" max="35" value="0"></progress><p>关掉窗口即可停止计算。</p>';
-  const job=weekJob=new Worker("week-worker.js?v=w29");
+  const job=weekJob=new Worker("week-worker.js?v=space35");
   function finishWeek(data){
     if(weekJob!==job)return;
     job.terminate();weekJob=null;

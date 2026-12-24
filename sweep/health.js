@@ -8,7 +8,7 @@ function clearDiagnosis(){
 }
 function beginDiagnosis(){
   if(diagnosis || analysisWorker) return;
-  const w=analysisWorker=new Worker("diagnose.js?v=h21");
+  const w=analysisWorker=new Worker("diagnose.js?v=space35");
   w.onmessage=({data})=>{
     if(w!==analysisWorker) return;
     diagnosis=data;

@@ -1,8 +1,8 @@
-if (typeof importScripts === "function" && typeof raster === "undefined") importScripts("world.js?v=h21");
+if (typeof importScripts === "function" && typeof raster === "undefined") importScripts("world.js?v=space35");
 const exterior=typeof require==="function" ? require("./world").exteriorCells : exteriorCells;
 const buildGrid = typeof require === "function" ? require("./world").raster : raster;
 
-function diagnose(plan, challenge=false, locked=[]) {
+function diagnose(plan, challenge=false, locked=[],maxMove=75) {
   const base = buildGrid(plan), { W, H, unit, N } = base;
   const outside=exterior(plan);
   const blind=[], moves=[];
@@ -17,7 +17,7 @@ function diagnose(plan, challenge=false, locked=[]) {
   for(const {o,i} of candidates) {
     let best=null, alternative=null;
     for(const [dx,dy,dir] of [[1,0,"右"],[-1,0,"左"],[0,1,"下"],[0,-1,"上"]]) {
-      for(let step=1;step*unit<=0.751;step++) {
+      for(let step=1;step*unit<=maxMove/100+.00001;step++) {
         const next={...o,x:o.x+dx*step,y:o.y+dy*step};
         if(next.x<0 || next.y<0 || next.x+o.w>W || next.y+o.h>H ||
            outside[next.x+next.y*W] ||

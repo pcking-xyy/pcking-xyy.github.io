@@ -945,7 +945,7 @@ nav{gap:clamp(4px,1vw,18px)}
 #basisFoot .green{margin-left:auto}
 @media(max-width:690px){.basisGrid{grid-template-columns:1fr}#bookForm{padding:10px}.basisGrid article{padding:12px}}
 
-#book>.fitHeader>button{color:#12634e;background:#f6fff9}
+dialog>.fitHeader>button{color:#12634e;background:#f6fff9}
 #bookForm #basisFoot p{margin:6px 0 10px}
 #bookForm .weekFields{margin:8px 0}
 #bookForm .basisGrid article{padding:14px}
@@ -1006,3 +1006,8 @@ nav{gap:clamp(4px,1vw,18px)}
  .routeSummary strong{font-size:15px}
  #overview .link{padding-left:0}
 }
+#siteForm label{display:flex;align-items:center;gap:6px;margin:9px 0;font-size:14px}
+#siteForm input{margin-left:auto}
+#moveLimit{width:auto}
+#lab .labBody>.tabs{max-width:400px}
+@media(max-width:560px){#lab .labBody>.tabs button{padding:7px 3px;font-size:13px}}
