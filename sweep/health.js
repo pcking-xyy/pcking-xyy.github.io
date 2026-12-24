@@ -38,7 +38,7 @@ function renderDiagnosis(rows,sum){
     "已扫完所有可达地面。";
   const delta=n=>(n>0?"+":"")+areaText(n);
   $("health").innerHTML=
-    '<div class="row spread"><h2>家庭清扫诊断</h2><span class="badge">'+recommend+'</span></div>'+
+    '<div class="row spread"><h2>家庭清扫诊断</h2><span class="badge">盲区与改造建议</span></div>'+
     '<p class="review">'+(mode===2?"灰尘策略":mode?"熟悉后清扫":"首次探索")+" · 机身直径 "+(m.diameter??35)+" cm · 高度 "+(m.height??9.5)+" cm · 安全余量 "+(m.margin??.5)+" cm · 探测距离 "+(m.range??1.45)+" m · 可扫 "+areaText(g.total)+(r.box?" · 临时纸箱":"")+
     "<br><small>仅比较当前配置下的三种算法。更换机身尺寸后，可扫面积可能改变，请同时比较实扫面积。</small></p>"+
     connectivity()+
@@ -92,6 +92,7 @@ function renderDiagnosis(rows,sum){
     shade(missed,"#f6a018df");
     if(d) shade(d.blind,"#cf4553ce");
   }
+  return recommend;
 }
 function canRetest(){return !runs[0].settings && !runs[0].box && (!mode || source===-1)}
 function applyMove(){

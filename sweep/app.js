@@ -108,7 +108,7 @@ function tab(n) {
   else controls();
   rebuild();
 }
-let gearOpen=false;
+let gearOpen=false, mapOpen=false;
 function controls() {
   let a = mode * 3;
   $("panel").innerHTML =
@@ -118,6 +118,21 @@ function controls() {
       .map((s, i) => btn(s, "setMode(" + i + ")", i === mode ? "active" : ""))
       .join("") +
     "</div>" +
+    '<p class="runHint">一次计算三条路线，随时切换查看。</p>' +
+    btn(
+      busy
+        ? "正在计算三条路线…"
+        : playing
+          ? "Ⅱ　暂停仿真"
+          : at >= duration && duration
+            ? "↻　重新播放"
+            : at
+              ? "▶　继续仿真"
+              : "▶　开始仿真",
+      "toggle()",
+      "green wide",
+    ) +
+    '<details class="gear" ontoggle="mapOpen=this.open" '+(mapOpen||mode===2||source!==-1||(!mode&&runs.length&&!group)?"open":"")+'><summary>地图设置 · '+(mode===2?"灰尘分布":mode?(source===-1?"完整地图":"探索图"):"空白地图")+'</summary>'+
     (mode===2?'<small>完整地图 · 已知灰尘分布。三种实验策略共用每次清除 80% 的假设。</small>'+btn("绘制灰尘","openLab(1)","link"):mode
       ? '<select id="seed" aria-label="起始地图">' +
         opt("完整地图 · 已确认户型", -1) +
@@ -135,7 +150,7 @@ function controls() {
         (runs.length && !group
           ? btn("用当前时刻的地图继续清扫 →", "captureMap()", "link")
           : "")) +
-    '<div class="row spread"><h3>观察算法</h3>' +
+    '</details><div class="row spread"><h3>查看路线</h3>' +
     btn(
       group ? "单图查看" : "三图同屏",
       "group=!group;controls();rebuild()",
@@ -161,19 +176,6 @@ function controls() {
       .join("") +
     '<details class="gear" ontoggle="gearOpen=this.open" '+(gearOpen||view===3?"open":"")+'><summary>机身与生活场景 <small>'+(m.diameter??35)+' × '+(m.height??9.5)+' cm · '+sceneNames[lifeType]+'</small></summary>'+
     machineControls() + sceneControls() + '</details>'+
-    btn(
-      busy
-        ? "正在计算三条路线…"
-        : playing
-          ? "Ⅱ　暂停仿真"
-          : at >= duration && duration
-            ? "↻　重新播放"
-            : at
-              ? "▶　继续仿真"
-              : "▶　开始仿真",
-      "toggle()",
-      "green wide",
-    ) +
     '<div class="row spread">' +
     btn("编辑家具", "tab(1)", "link") +
     btn("成绩对比 →", "tab(2)", "link") +
@@ -248,6 +250,7 @@ function setMode(i) {
   if (i !== mode) {
     cancel();
     mode = i;
+    mapOpen = false;
     source = -1;
     tab(0);
   }
@@ -525,7 +528,7 @@ function report() {
   }
   beginDiagnosis();
   $("report").innerHTML =
-    bookBanner()+labReport() + sceneReport() + '<section class="card" id="health"></section><div class="card"><div class="row spread"><h2>' +
+    '<section class="card" id="overview"></section><section class="card" id="health"></section>'+sceneReport()+'<div class="card" id="scoreTable"><div class="row spread"><h2>' +
     (mode===2?"灰尘策略 · 完整地图":mode
       ? "熟悉后清扫 · " +
         (source < 0
@@ -550,8 +553,22 @@ function report() {
           (i ? "" : "<hr><small>相对权重 · 按总和自动换算</small>"),
       )
       .join("") +
-    '</div><div class="card"><h2>五项得分</h2><div id="radar"></div></div></div>';
+    '</div><div class="card"><h2>五项得分</h2><div id="radar"></div></div></div>'+bookBanner()+labReport();
   score();
+}
+function replayRoute(i){
+  group=false;
+  chosen=i;
+  at=0;
+  view=0;
+  tab(0);
+  toggle();
+  $("maps").scrollIntoView({block:"nearest"});
+}
+function jumpToWeights(){
+  const slider=$("report").querySelector(".analysis input");
+  slider.focus({preventScroll:true});
+  slider.closest(".analysis").scrollIntoView({block:"start"});
 }
 function adjust(i, v) {
   if (i) weights[i - 1] = v;
@@ -569,10 +586,24 @@ function score() {
     return { r, i, v, pts: +pts.toFixed(2), ok: v[0] >= gate };
   });
   rows.sort((a, b) => b.ok - a.ok || b.pts - a.pts);
-  renderDiagnosis(rows,sum);
+  const recommendation=renderDiagnosis(rows,sum);
+  const canRank=sum>0&&!layoutAudit().open;
+  $("overview").innerHTML=
+    '<div class="row spread"><small>本轮结论 · '+(m.n<0?"导入户型":"样板房")+' · 最低覆盖率 '+gate+'%</small>'+
+    btn("调整排名规则 ↓","jumpToWeights()","link")+
+    '</div><h2>'+recommendation+'</h2><div class="routeSummary">'+
+    rows.map(({r,v,i,pts,ok})=>{
+      const top=canRank&&ok&&pts===rows[0].pts;
+      const label=!ok?"未达标":!canRank?"暂不排名":pts.toFixed(2)+" 分";
+      return '<button class="'+(top?"best":"")+'" onclick="replayRoute('+i+')">'+
+        '<span class="row spread"><strong>'+names[r.id]+'</strong><b>'+label+'</b></span>'+
+        '<span>覆盖 '+num(v[0])+'%　·　用时 '+stamp(r.frames.at(-1)[1])+'</span>'+
+        '<small>实扫 '+areaText(r.frames.at(-1)[2])+'　回放 →</small></button>';
+    }).join("")+'</div><small>同一机身下的路线对比 · 按达标后的加权得分排序</small>';
+
   $("result").innerHTML =
     "<p>" +
-    (sum
+    (layoutAudit().open ? "请先核对外墙，暂不排名" : sum
       ? rows[0].ok
         ? "达标后按加权分数排序 · 电量为估算值"
         : "本组暂无达标机器人"
@@ -601,7 +632,7 @@ function score() {
         ({ r, i, v, pts, ok }) =>
           "<tr>" +
           [
-            ok && sum ? 1 + rows.findIndex((a) => a.ok && a.pts === pts) : "—",
+            ok && canRank ? 1 + rows.findIndex((a) => a.ok && a.pts === pts) : "—",
             '<b style="color:' + colors[i] + '">' + names[r.id] + "</b>",
             num(v[0]) + "%",
             areaText(r.frames.at(-1)[2]),

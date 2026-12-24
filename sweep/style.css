@@ -975,3 +975,34 @@ nav{gap:clamp(4px,1vw,18px)}
  .shelf{align-items:start;flex-direction:column;gap:4px}
  .shelf h2{font-size:18px}
 }
+
+/* Simulation, editor and results */
+#panel .gear{margin:10px 0}
+#panel .runHint{color:#526f68;text-align:center}
+#panel .row.spread h3{margin:8px 0}
+#panel .algo{padding:9px 11px;margin:7px 0}
+#tools .row{flex-wrap:wrap;gap:6px}
+#tools h3{margin:10px 0 7px}
+#tools .row.spread{margin-top:12px}
+.editExtras{margin:14px 0;flex-wrap:wrap}
+.selectedItem{background:#f1f8f4;border:1px solid #b4d8c9;border-radius:13px;padding:12px;margin:8px 0 14px}
+.selectedItem h3:first-child{margin:0 0 8px}
+.selectedItem .row{flex-wrap:wrap}
+.selectedItem button{padding:7px 10px}
+.selectedItem .removeItem{color:#a53c30}
+#overview{margin-bottom:16px}
+#overview h2{font-size:clamp(20px,2vw,27px);color:#104e41}
+#overview .row,#health>.row,#scoreTable>.row{flex-wrap:wrap}
+.routeSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:17px 0 10px}
+.routeSummary button{text-align:left;display:grid;gap:8px;padding:16px;border-radius:13px;white-space:normal}
+.routeSummary strong{font-size:16px}
+.routeSummary b{font-size:14px}
+.routeSummary button.best{border-color:#2b9071;background:#edf9f2;color:#075743}
+.routeSummary button:hover{border-color:#0b7058;box-shadow:0 3px 10px #0b70581a}
+#report .analysis{scroll-margin-top:85px;margin-bottom:18px}
+@media(max-width:760px){
+ .routeSummary{grid-template-columns:1fr;gap:7px}
+ .routeSummary button{gap:4px;padding:12px}
+ .routeSummary strong{font-size:15px}
+ #overview .link{padding-left:0}
+}

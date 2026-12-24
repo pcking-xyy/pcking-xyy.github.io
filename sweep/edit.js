@@ -20,23 +20,18 @@ function commit(keepPlacement=false) {
   rebuild();
   msg(g.total ? "" : "充电座位置不可通行，请将它拖到空旷处。");
 }
+const looseItems=["盆栽","纸箱","拖鞋","电线","玩具","宠物碗","垃圾桶"];
+function furnitureButtons(keys){
+  return keys.map(k=>btn(k,"addObject('"+k+"')")).join("");
+}
 function editor() {
   if(measure||sel||wallMode)placement=null;
   wallBar();
   $("panel").innerHTML =
-    (src ? reviewControls() : connectivity()+(m.labels.length?btn("修改房间名","renameRooms()","link"):"")) +
-    '<div class="row spread"><h2>家具与障碍物</h2>' +
-    btn("撤销", "undo()", "link") +
-    '</div><p>点击添加，再拖动到指定位置。选中后按 Delete 删除，按 Ctrl + Z 撤销。</p><details><summary>编辑快捷键</summary><p>Delete / Backspace 删除 · R 旋转<br>Ctrl + D 复制 · Ctrl + Z 撤销<br>方向键移动一格 · Esc 取消选中<br>Mac 可用 ⌘ 代替 Ctrl。</p></details><div class="row" id="tools">' +
-    btn("连续放置 / 批量生成","openPlacement()","placementEntry")+
-    Object.keys(sizes)
-      .filter((k) => k !== "充电座")
-      .map((k) => btn(k, "addObject('" + k + "')"))
-      .join("") +
-    "</div><hr>" +
-    btn("选中充电座", "selectDock()") +
+    '<div class="row spread"><h2>布置户型</h2>' +
+    btn("撤销", "undo()", "link") + '</div>'+
     (sel
-      ? "<h3>" +
+      ? '<div class="selectedItem"><h3>已选 · ' +
         sel.k +
         "</h3>" +
         (sel.guess
@@ -69,15 +64,27 @@ function editor() {
             num(sel.h * m.unit) +
             ' 米</p><div class="row">' +
             btn("旋转", "turnObj()") +
-            btn("删除", "delObj()") +
+            btn("复制", "copySelected()") +
+            btn("删除", "delObj()", "removeItem") +
             (sel.k === "墙体" &&
             Math.max(sel.w, sel.h) > Math.ceil(0.8 / m.unit) + 1
               ? btn("中间开门", "door()")
               : "") +
             "</div>" +
             furniturePanel()
-          : "<p>请将起点放在空地上。</p>")
+          : "<p>请将起点放在空地上。</p>") + "</div>"
       : "") +
+    (src ? reviewControls() : connectivity()) +
+    '<div id="tools"><h3>家具</h3><div class="row">'+
+    furnitureButtons(Object.keys(sizes).filter(k=>!["墙体","充电座",...looseItems].includes(k)))+
+    '</div><div class="row spread"><h3>障碍物</h3>'+
+    btn("连续放置 / 批量生成","openPlacement()","placementEntry")+
+    '</div><div class="row">'+furnitureButtons(looseItems)+'</div></div>'+
+    '<p>点按添加，拖动摆放。选中后按 Delete 删除。</p>'+
+    '<div class="row editExtras">'+btn("选中充电座", "selectDock()")+
+    (!src&&m.labels.length?btn("修改房间名","renameRooms()"):"")+
+    '</div><details class="gear"><summary>编辑快捷键</summary><p>Delete / Backspace 删除 · R 旋转<br>Ctrl + D 复制 · Ctrl + Z 撤销<br>方向键移动一格 · Esc 取消选中<br>Mac 可用 ⌘ 代替 Ctrl。</p></details>'+
+    '<details class="gear" '+(src&&!m.calibrated?"open":"")+'><summary>图纸比例'+(src?"与墙线识别":"")+' · 每格 '+(m.unit*100).toFixed(1)+' cm</summary>'+
     '<hr><label>图纸全宽（米） <input type="number" step=".1" value="' +
     (m.W * m.unit).toFixed(2) +
     '" onchange="calibrate(+this.value)"></label><p>每格 ' +
@@ -88,7 +95,7 @@ function editor() {
         (100 - threshold) +
         '" onchange="rescan(this)"></label><p>重新识别会还原手动修改。请核实全宽并封闭外墙。</p>'
       : "") +
-    btn("确认户型，开始体验", "confirmMap()", "green wide");
+    "</details>"+btn("确认户型，开始体验", "confirmMap()", "green wide");
 }
 function confirmMap() {
   measure = null;
@@ -133,8 +140,25 @@ function addObject(k) {
   saveEdit();
   sel = item(k, Math.floor(m.W * 0.4), Math.floor(m.H * 0.5));
   clamp(sel);
+  const spot=nearestFree(sel);
+  if(spot)Object.assign(sel,spot);
   m.a.push(sel);
   commit();
+  if(!spot)msg("没有找到足够的空地，已选中新物件，请拖动调整。");
+}
+function nearestFree(o){
+  const mask=placementMask(m,g), bounds={x:0,y:0,w:m.W,h:m.H};
+  if(o.k==="地毯")for(const rug of m.a.filter(a=>a.k==="地毯"))
+    mask.mark(rug.x,rug.y,rug.w,rug.h);
+  let best=Infinity,spot;
+  for(let y=0;y<=m.H-o.h;y++)for(let x=0;x<=m.W-o.w;x++){
+    const distance=(x-o.x)**2+(y-o.y)**2;
+    if(distance>=best||!fitsPlacement({x,y,w:o.w,h:o.h},mask,bounds))continue;
+    best=distance;
+    spot={x,y};
+    if(!best)return spot;
+  }
+  return spot;
 }
 function resizeObj(i, x) {
   saveEdit();
@@ -144,18 +168,9 @@ function resizeObj(i, x) {
   commit();
 }
 function copySelected() {
-  let best = Infinity, copy;
-  const objects = m.a.filter(o => o.k !== "地毯" || o === sel);
-  for (let y=0; y<=m.H-sel.h; y++) {
-    for (let x=0; x<=m.W-sel.w; x++) {
-      const dist = (x-sel.x)**2 + (y-sel.y)**2;
-      if (dist >= best || objects.some(o => x<o.x+o.w && x+sel.w>o.x &&
-          y<o.y+o.h && y+sel.h>o.y)) continue;
-      best = dist;
-      copy = {...sel,x,y};
-    }
-  }
-  if (!copy) return msg("没有足够的空地放置副本。");
+  const spot=nearestFree(sel);
+  if(!spot)return msg("没有足够的空地放置副本。");
+  const copy={...sel,...spot};
   delete copy.guess;
   saveEdit();
   m.a.push(copy);
