@@ -882,3 +882,33 @@ body:not(.cover) #welcome,.cover main>:is(.top,#workspace,#stats,#report,#notice
 }
 
 .weekBars button small:last-child{min-height:4.5em;line-height:1.5}
+
+/* Guided entry points and printable report preview */
+nav .bookEntry{color:#076955;background:#e2f3e9;border-radius:12px;height:auto;border:1px solid #add5c4}
+nav{gap:clamp(4px,1vw,18px)}
+.homePath{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #d8e5db;border-radius:18px;overflow:hidden;margin:0 0 30px;background:#fffdf7}
+.homePath button{border:none;border-radius:0;background:none;text-align:left;display:flex;align-items:center;gap:18px;padding:18px 24px;font-size:17px;font-weight:bold}
+.homePath button+button{border-left:1px solid #dce6df}
+.homePath button:hover{background:#e7f5ec}
+.homePath b{color:#207963;font:600 22px monospace}
+.homePath small,.bookBanner small,.bookTools small{display:block;font-size:13px;font-weight:400;margin-top:3px}
+.gear{background:#f3f7f3;border-radius:12px;padding:12px;margin:14px 0}
+.gear summary{font-weight:600;cursor:pointer;color:#125943}
+.gear summary small{display:block;font-weight:400;padding-left:15px}
+.gear .link{padding:8px 4px}
+.labGroup{border-top:1px solid #dce7df;padding-top:10px}
+.labGroup .labLinks{margin:6px 0 0}
+.bookBanner,.bookTools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 22px}
+.bookBanner{background:#124b3d;color:white;border-radius:16px;margin-bottom:14px}
+.bookBanner small{color:#c8e6da}
+.bookBanner button{color:#096b55}
+#book{padding:0;max-width:none;width:min(960px,96vw);max-height:95dvh;border-radius:18px;background:#e8eeea}
+#bookTitle{color:white;margin:6px 0 0}
+.bookWait{padding:28px}
+.bookWait p{color:#42675d}
+.bookTools{background:white}
+#bookPages{overflow:auto;padding:16px}
+#bookPages canvas{max-width:794px;max-height:none;margin:0 auto 18px;box-shadow:0 4px 15px #203a3020;filter:none}
+#bookPages.large canvas{width:1040px;max-width:none}
+@media(max-width:1150px){nav button{padding:8px}.bar{height:auto;padding:10px 0}.homePath button{gap:10px;padding:14px}}
+@media(max-width:760px){.homePath{grid-template-columns:1fr}.homePath button+button{border-left:none;border-top:1px solid #dce6df}.homePath button{padding:10px 15px;font-size:15px}.homePath small{display:inline;margin-left:10px;font-size:11px}.homePath b{font-size:16px}nav{gap:0}nav button{font-size:12px;padding:7px 2px}nav .bookEntry{padding:6px 4px}.bookTools{padding:12px}#bookPages{padding:7px}}

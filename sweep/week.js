@@ -1,4 +1,4 @@
-let weekJob,weekSettings,weekPlans,weekChoice,weekDay;
+let weekPlanKey,weekJob,weekSettings,weekPlans,weekChoice,weekDay;
 const weekdays=["周一","周二","周三","周四","周五","周六","周日"];
 function weekClock(t){
   const n=Math.floor(t);
@@ -8,6 +8,11 @@ function closeWeek(){
   weekJob?.terminate();weekJob=null;
   $("week").close();
 }
+function weeklyDefaults(){
+  return weekSettings||{wake:420,bed:1380,leave:540,home:1080,nap:780,endNap:840,rest:true,
+    pet:lifeType===1,activity:lifeType>1?lifeType:0,rate:1,charge:180,id:Math.max(1,mode)*3+chosen,
+    seed:lifeSeed,time:600,days:[0,1,2,3,4,5,6],priority:"balance"};
+}
 function openWeek(){
   if(busy)return msg("请等待本次仿真结束。");
   if(!g.total||layoutAudit().open)return msg("请先检查外墙和充电座位置，再开始一周模拟。");
@@ -16,9 +21,7 @@ function openWeek(){
   if(!$("week").open)$("week").showModal();
   $("week").oncancel=e=>{e.preventDefault();closeWeek();};
   $("week").scrollTop=0;
-  const c=weekSettings||{wake:420,bed:1380,leave:540,home:1080,nap:780,endNap:840,rest:true,
-    pet:lifeType===1,activity:lifeType>1?lifeType:0,rate:1,charge:180,id:Math.max(1,mode)*3+chosen,
-    time:600,days:[0,1,2,3,4,5,6],priority:"balance"};
+  const c=weeklyDefaults();
   const field=(key,label)=>'<label>'+label+'<input required type="time" name="'+key+'" value="'+weekClock(c[key])+'"></label>';
   const select=(key,label,list)=>'<label>'+label+'<select name="'+key+'">'+list.map(([v,t])=>'<option value="'+v+'" '+(v===c[key]?"selected":"")+'>'+t+'</option>').join("")+'</select></label>';
   const check=(key,label)=>'<label><input type="checkbox" name="'+key+'" '+(c[key]?"checked":"")+'>'+label+'</label>';
@@ -61,7 +64,7 @@ function runWeek(){
     if(data.error){
       openWeek();$("weekError").textContent=data.error;return;
     }
-    weekPlans=data.results;weekDay=0;showWeek(0);
+    weekPlanKey=JSON.stringify([m,weekSettings]);weekPlans=data.results;weekDay=0;showWeek(0);
   }
   job.onerror=()=>finishWeek({error:"计算失败，请刷新后重试。"});
   job.onmessage=({data})=>{
@@ -82,7 +85,7 @@ function showWeek(index){
   const priority={balance:"均衡",clean:"减少积灰",quiet:"减少打扰"}[s.priority];
   const title=best.failed||!best.trips||best.missed?"各方案都有未完成的任务，请调整作息或户型":"推荐 · "+best.title;
   const max=Math.max(1,...weekPlans.flatMap(p=>p.daysLog.map(d=>d.left)));
-  $("weekBody").innerHTML='<div class="row spread"><h3>'+title+'</h3>'+btn("调整作息","openWeek()")+'</div>'+
+  $("weekBody").innerHTML='<div class="row spread"><h3>'+title+'</h3>'+btn("调整作息","openWeek()")+btn("生成家庭报告","closeWeek();openBook()","green")+'</div>'+
     '<div class="modelNote">'+names[s.id]+' · '+priority+'偏好 · '+(s.pet?"养宠 · ":"")+(best===mine?"我的安排在当前偏好下综合排名第一。":"排名第一的方案相比我的安排，平均积灰"+diff(best.avg-mine.avg,"单位")+"，在家清扫时间"+diff(best.disturb-mine.disturb,"分钟")+"，耗电"+diff((best.energy-mine.energy)/100,"次满电")+"。")+'</div>'+
     '<div class="weekChoices">'+weekPlans.map((p,i)=>btn('<b>'+p.title+'</b><small>'+p.times.map(weekClock).join(" / ")+' · '+p.days.length+' 天</small><small>平均积灰 '+fmt(p.avg)+'<br>在家清扫 '+Math.round(p.disturb)+' 分钟</small>',"showWeek("+i+")",i===index?"active":"")).join("")+'</div>'+
     '<p><b>'+r.title+'</b>　出发 '+r.trips+' 趟 · 清扫及返航 '+fmt(r.elapsed)+' 分钟 · 累计清除 '+num(r.removal)+'% · 耗电约 '+num(r.energy/100)+' 次满电</p>'+

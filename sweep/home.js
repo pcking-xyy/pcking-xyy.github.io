@@ -24,8 +24,8 @@ function animateDemo(){
   let last=performance.now();
   function step(now){
     if(now-last>=38){
-      if(!quiz.open && !$("help").open){
-        demoAt+=Math.min(now-last,120)*0.009;
+      if(!$("book").open && !quiz.open && !$("help").open){
+        demoAt+=Math.min(now-last,1000)*0.010;
         if(demoAt>demoRun.frames.at(-1)[1]) demoAt=0;
         previewFrame();
       }

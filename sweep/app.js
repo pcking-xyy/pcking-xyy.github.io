@@ -107,10 +107,11 @@ function tab(n) {
   else controls();
   rebuild();
 }
+let gearOpen=false;
 function controls() {
   let a = mode * 3;
   $("panel").innerHTML =
-    connectivity() + labLinks() +
+    connectivity() +
     '<div class="row spread"><h2>仿真设置</h2><span class="badge">本机运行</span></div><h3>清扫模式</h3><div class="tabs">' +
     ["首次探索", "熟悉后清扫","灰尘策略"]
       .map((s, i) => btn(s, "setMode(" + i + ")", i === mode ? "active" : ""))
@@ -157,7 +158,8 @@ function controls() {
         ),
       )
       .join("") +
-    machineControls() + sceneControls() +
+    '<details class="gear" ontoggle="gearOpen=this.open" '+(gearOpen||view===3?"open":"")+'><summary>机身与生活场景 <small>'+(m.diameter??35)+' × '+(m.height??9.5)+' cm · '+sceneNames[lifeType]+'</small></summary>'+
+    machineControls() + sceneControls() + '</details>'+
     btn(
       busy
         ? "正在计算三条路线…"
@@ -174,7 +176,7 @@ function controls() {
     '<div class="row spread">' +
     btn("编辑家具", "tab(1)", "link") +
     btn("成绩对比 →", "tab(2)", "link") +
-    "</div>";
+    '</div><div class="labGroup"><small>家庭实验室</small>'+labLinks()+'</div>';
   $("diameter").value = m.diameter ?? 35;
   $("range").value = m.range ?? 1.45;
   if (mode===1) {
@@ -403,6 +405,7 @@ function paint() {
         )
         .join("");
 }
+let trialPlanKey;
 function start(box = null, script = null) {
   if(mode===2&&!m.dust?.some((v,i)=>v&&!g.wall[i])){openLab(1);return;}
   if (!g.total) return msg("起点无效，请编辑户型，将充电座移到空旷地面。");
@@ -453,6 +456,7 @@ function start(box = null, script = null) {
       paint();
     }
   };
+  trialPlanKey=JSON.stringify(m);
   worker.postMessage({
     m, box, script, settings:{type:lifeType,level:lifeLevel,seed:lifeSeed},
     ids: [0, 1, 2].map((i) => mode * 3 + i),
@@ -518,7 +522,7 @@ function report() {
   }
   beginDiagnosis();
   $("report").innerHTML =
-    labReport() + sceneReport() + '<section class="card" id="health"></section><div class="card"><div class="row spread"><h2>' +
+    bookBanner()+labReport() + sceneReport() + '<section class="card" id="health"></section><div class="card"><div class="row spread"><h2>' +
     (mode===2?"灰尘策略 · 完整地图":mode
       ? "熟悉后清扫 · " +
         (source < 0

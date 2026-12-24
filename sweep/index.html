@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>扫扫我家 · 清扫仿真实验室</title>
-    <link rel="stylesheet" href="style.css?v=w29" />
+    <link rel="stylesheet" href="style.css?v=b30" />
     <link rel="icon" href="data:," />
   </head>
   <body class="cover">
@@ -29,6 +29,7 @@
           <button onclick="tab(0)">清扫仿真</button
           ><button onclick="tab(1)">户型编辑</button
           ><button onclick="tab(2)">成绩对比</button>
+          <button class="bookEntry" onclick="openBook()">家庭报告</button>
         </nav>
         <div class="row utilities">
           <button id="challengeOpen" onclick="openChallenge()">挪一挪挑战 <span>↗</span></button>
@@ -42,7 +43,7 @@
           <div class="intro">
             <div class="eyebrow"><i></i> 扫地机器人 · 互动仿真实验室</div>
             <h1>哪种扫地机器人<br><em>更适合你家？</em></h1>
-            <p>上传你家的户型图，对比不同清扫算法。<br>调整机身直径和探测距离，看看哪种组合扫得更全。</p>
+            <p>先在你家试扫，再决定买哪款。<br>看看床底能不能进、哪里会漏扫、每周扫几次更合适。</p>
             <div class="row launch">
               <button class="green" onclick="$('file').click()"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>导入我的户型</button>
               <button id="launch" onclick="tab(0)">用样板房体验　→</button>
@@ -58,7 +59,7 @@
           <div class="demo">
             <div class="row spread demoTop">
               <strong><i></i> <span id="demoName">晴川 · 两室一厅</span></strong>
-              <span id="demoMode">弓字形覆盖 · 9×</span>
+              <span id="demoMode">弓字形覆盖 · 10×</span>
             </div>
             <canvas id="demoMap" aria-label="样板房清扫路线演示"></canvas>
             <div class="demoBar">
@@ -68,6 +69,11 @@
               <span id="demoTime">00:00</span>
             </div>
           </div>
+        </div>
+        <div class="homePath">
+          <button onclick="tab(1)"><b>01</b><span>核对户型<small>布置家具，量清底部净空</small></span></button>
+          <button onclick="tab(0)"><b>02</b><span>模拟清扫<small>比较路线，看看哪里会漏扫</small></span></button>
+          <button onclick="openBook()"><b>03</b><span>生成家庭报告<small>机型建议、七日计划与 PDF</small></span></button>
         </div>
         <div class="row spread shelf"><h2>挑一套户型，试扫一下</h2><small>点击户型进入仿真</small></div>
         <div id="samples"></div>
@@ -115,8 +121,8 @@
                 max="3600"
               /><select id="speed" aria-label="播放倍速">
                 <option>0.5×</option><option>1×</option>
-                <option>10×</option>
-                <option selected>60×</option>
+                <option selected>10×</option>
+                <option>60×</option>
                 <option>120×</option>
                 <option>300×</option></select
               ><button onclick="finish()">跳至结束</button>
@@ -131,6 +137,10 @@
         人工智能 · 第 34 章　 /　夏杨阳　<span>本机仿真　·　仅供教学</span>
       </footer>
     </main>
+    <dialog id="book" aria-labelledby="bookTitle">
+      <div class="fitHeader"><div><small>扫扫我家　 /　选购与使用</small><h2 id="bookTitle">家庭清扫报告</h2></div><button onclick="closeBook()">关闭</button></div>
+      <div id="bookBody"></div>
+    </dialog>
     <dialog id="week" aria-labelledby="weekTitle">
       <div class="fitHeader"><div><small>扫扫我家　 /　家庭实验室</small><h2 id="weekTitle">一周家庭生活模拟</h2></div><button onclick="closeWeek()">关闭</button></div>
       <div class="labBody" id="weekBody"></div>
@@ -223,13 +233,13 @@
     <script src="world.js?v=life1"></script>
     <script src="draw.js?v=lab1"></script>
     <script src="health.js?v=ins1"></script>
-    <script src="height.js?v=guide1"></script>
+    <script src="height.js?v=b30"></script>
     <script src="scenes.js?v=life1"></script>
     <script src="life.js?v=life1"></script>
     <script src="lab.js?v=w29"></script>
     <script src="insight.js?v=ins1"></script>
-    <script src="week.js?v=w29"></script>
-    <script src="app.js?v=w29"></script>
+    <script src="week.js?v=b30"></script>
+    <script src="app.js?v=b30"></script>
     <script src="parse.js?v=life1"></script>
     <script src="ruler.js?v=life1"></script>
     <script src="walls.js?v=life1"></script>
@@ -238,8 +248,9 @@
     <script src="library.js?v=lab1"></script>
     <script src="household.js?v=lib24"></script>
     <script src="catalog.js?v=lib24"></script>
-    <script src="guide.js?v=guide1"></script>
-    <script src="match.js?v=guide1"></script>
-    <script src="home.js?v=life1"></script>
+    <script src="guide.js?v=b30"></script>
+    <script src="match.js?v=b30"></script>
+    <script src="book.js?v=b30"></script>
+    <script src="home.js?v=b30"></script>
   </body>
 </html>

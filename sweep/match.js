@@ -59,7 +59,7 @@ function showFit(){
     (fitData.real?modelNote():'<small>预设直径 30 / 35 / 40 cm，机身高度 8 / 9.5 / 11 cm，安全余量 '+(m.margin??.5)+' cm。请实测家具净空，默认值仅供演示。</small>')+
     (m.n<0&&!m.calibrated?'<p class="warning">图纸未标定，尺寸和面积仅为估计。请先在户型编辑中核对全宽，再参考配置。</p>':"")+
     (layoutAudit().isolated.length?'<p class="warning">当前机身无法到达部分区域。请确认门洞没有漏画。</p>':"")+
-    householdPanel()+
+    btn("生成家庭报告 →","closeFit();openBook()","green")+householdPanel()+
     (fitData.guide?'<section class="homeNeeds"><div class="row spread"><h3>选购参数与误差复测</h3>'+btn("重新测量","openGuide()","link")+'</div><label><input id="strictFit" type="checkbox" onchange="fitData.strict=this.checked;rankFit()"> 三档都满足要求才推荐</label><div id="guideResults"></div></section>':btn("测量关键家具，反推选购尺寸 →","openGuide()","link"))+
     '<div class="fitTitle"><h3>家庭适配指数</h3><span id="fitGate"></span></div><div id="fitCards"></div>'+
     '<details id="fitPrefs"><summary>微调权重 · 前五项与成绩页同步</summary>'+
@@ -82,16 +82,21 @@ function fitAdjust(i,value){
   rankFit();
   if(page===2&&runs.length)report();
 }
-function rankFit(){
+function rankCandidates(fitData){
   const importance=[...weights,fitData.under?underWeight:0];
   const sum=importance.reduce((a,b)=>a+b,0);
-  fitRank=fitData.rows.filter(r=>r.total).map(r=>{
+  return fitData.rows.filter(r=>r.total).map(r=>{
     const scores=metricScores(r.area,fitData.common,r.seconds,r.limit,r.hits,r.energy,r.home);
     scores.push(fitData.under?100*r.below/fitData.under:0);
     const row={...r,...homeIndex(r,scores,importance,gate,maxMinutes,mustDock)};
-    if(fitData.guide)checkBounds(row);
+    if(fitData.guide)checkBounds(row,fitData);
     return row;
   }).sort((a,b)=>b.ok-a.ok || (a.ok?b.pts-a.pts:0) || b.area-a.area || a.seconds-b.seconds);
+}
+function rankFit(){
+  const importance=[...weights,fitData.under?underWeight:0];
+  const sum=importance.reduce((a,b)=>a+b,0);
+  fitRank=rankCandidates(fitData);
   if(fitData.guide)guideResults();
   $("fitGate").textContent=fitRank.filter(r=>r.ok).length+" 组符合要求";
   document.querySelectorAll(".homePriorities button").forEach((el,i)=>el.setAttribute("aria-pressed",String(priorities[i][1].every((w,j)=>w===[...weights,underWeight][j]))));
