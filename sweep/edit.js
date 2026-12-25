@@ -281,8 +281,8 @@ function bindCanvas() {
   }
   cv.onpointerdown = (e) => {
     let [x, y] = point(e);
-    if (measure) return measurePoint(x, y);
     if (!e.isPrimary || e.button!==0)return;
+    if (measure) return measurePoint(x, y);
     if(placement)return placementDown(cv,e,x,y);
     if(wallMode){
       const start=wallPoint([x,y]);
@@ -295,7 +295,7 @@ function bindCanvas() {
       .reverse()
       .find((o) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h);
     if (sel) {
-      drag = { x: x - sel.x, y: y - sel.y, old: snapshot() };
+      drag = { x: x - sel.x, y: y - sel.y, origin:[sel.x,sel.y], grid:g, old:snapshot() };
       cv.setPointerCapture(e.pointerId);
     }
     editor();
@@ -326,7 +326,15 @@ function bindCanvas() {
       return finishWall();
     }
     if (drag && drag.old !== snapshot()) {
+      if(e.type==="pointercancel"){
+        [sel.x,sel.y]=drag.origin;
+        g=drag.grid;
+        drag=null;
+        editor();paint();
+        return;
+      }
       undoStack.push(drag.old);
+      if(undoStack.length>30)undoStack.shift();
       commit();
     }
     drag = null;

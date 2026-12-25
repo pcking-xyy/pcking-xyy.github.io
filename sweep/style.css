@@ -816,7 +816,12 @@ body:not(.cover) #welcome,.cover main>:is(.top,#workspace,#stats,#report,#notice
 .labBody{padding:20px}
 .labBody>.tabs{max-width:350px;margin-bottom:16px}
 .labGrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px}
-#labMap{max-height:none;touch-action:none;cursor:crosshair}
+#labMap{max-height:none;touch-action:pan-y pinch-zoom;cursor:crosshair}
+#labMap.paintDust{touch-action:none}
+@media(pointer:coarse){
+ #tools button,.labTools button,.editExtras button,.selectedItem button,#wallBar button,#transport button,#transport select,.tabs button,nav button{min-height:40px}
+ #panel input[type=number],dialog input[type=number],dialog input[type=time],dialog select,#panel select{font-size:16px}
+}
 #labKey{margin-top:15px;font-size:13px;color:#50645b}
 .labLinks{display:flex;gap:7px;margin-bottom:14px}
 .labLinks button{flex:1;background:#e7f4ed;border:1px solid #a1cbbb;color:#076753;font-weight:600}

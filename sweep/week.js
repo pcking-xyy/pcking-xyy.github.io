@@ -40,7 +40,7 @@ function openWeek(){
 }
 function runWeek(){
   $("weekBody").innerHTML='<h3>正在试跑一周安排…</h3><p id="weekStep">准备地图</p><progress id="weekProgress" max="35" value="0"></progress><p>关掉窗口即可停止计算。</p>';
-  const job=weekJob=new Worker("week-worker.js?v=life36");
+  const job=weekJob=new Worker("week-worker.js?v=audit37");
   function finishWeek(data){
     if(weekJob!==job)return;
     job.terminate();weekJob=null;
@@ -66,19 +66,20 @@ function showWeek(index){
   const fmt=x=>Math.round(x).toLocaleString("zh-CN");
   const diff=(v,unit)=>Math.round(v)===0?"基本持平":(v>0?"增加 ":"减少 ")+fmt(Math.abs(v))+" "+unit;
   const priority={balance:"均衡",clean:"减少积灰",quiet:"减少打扰"}[s.priority];
-  const title=best.failed||!best.trips||best.missed?"各方案都有未完成的任务，请调整作息或户型":"推荐 · "+best.title;
+  const incomplete=best.failed||!best.trips||best.missed||best.unfinished;
+  const title=incomplete?"各方案都有未完成的任务，请调整作息或户型":"推荐 · "+best.title;
   const max=Math.max(1,...weekPlans.flatMap(p=>p.daysLog.map(d=>d.left)));
   $("weekBody").innerHTML='<div class="row spread"><h3>'+title+'</h3>'+btn("调整作息","openWeek()")+btn("生成家庭报告","closeWeek();openBook()","green")+'</div>'+
-    '<div class="modelNote">'+names[s.id]+' · '+priority+'偏好 · '+(s.pet?"养宠 · ":"")+(best===mine?"我的安排在当前偏好下综合排名第一。":"排名第一的方案相比我的安排，平均积灰"+diff(best.avg-mine.avg,"单位")+"，在家清扫时间"+diff(best.disturb-mine.disturb,"分钟")+"，耗电"+diff((best.energy-mine.energy)/100,"次满电")+"。")+'</div>'+
+    '<div class="modelNote">'+names[s.id]+' · '+priority+'偏好 · '+(s.pet?"养宠 · ":"")+(incomplete?"以下为各方案的试算结果，请先核对未完成的任务。":best===mine?"我的安排在当前偏好下综合排名第一。":"排名第一的方案相比我的安排，平均积灰"+diff(best.avg-mine.avg,"单位")+"，在家清扫时间"+diff(best.disturb-mine.disturb,"分钟")+"，耗电"+diff((best.energy-mine.energy)/100,"次满电")+"。")+'</div>'+
     '<div class="weekChoices">'+weekPlans.map((p,i)=>btn('<b>'+p.title+'</b><small>'+p.times.map(weekClock).join(" / ")+' · '+p.days.length+' 天</small><small>需人工处理 '+p.assists+' 次<br>平均积灰 '+fmt(p.avg)+'<br>在家清扫 '+Math.round(p.disturb)+' 分钟</small>',"showWeek("+i+")",i===index?"active":"")).join("")+'</div>'+
     '<p><b>'+r.title+'</b>　出发 '+r.trips+' 趟 · 清扫及返航 '+fmt(r.elapsed)+' 分钟 · 累计清除 '+num(r.removal)+'% · 耗电约 '+num(r.energy/100)+' 次满电</p>'+
     '<div class="weekAssist">'+[["需人工处理",r.assists+" 次"],["自动续扫",r.resumes+" 趟"],["自动绕行重规划",r.replans+" 次"],["自动等待",num(r.waiting/60)+" 分钟"]].map(([label,value])=>'<div><small>'+label+'</small><strong>'+value+'</strong></div>').join("")+'</div>'+
     '<small>每趟未返航计一次需人工处理。自动等待、绕行和续扫不计入。'+(s.rescue?"模拟次晨起床时放回，预留完整充电时间。":"未返航后暂停后续任务，不重复计数。")+'</small>'+
-    (r.missed||r.failed?'<p class="warning">跳过 '+r.missed+' 项任务。'+(r.failed?"出现未返航，请检查下方记录。":"请核对充电与勿扰时段。")+'</p>':"")+
+    (r.missed||r.failed||r.unfinished?'<p class="warning">跳过 '+r.missed+' 项任务，另有 '+r.unfinished+' 项因返航后无法继续而未扫完。'+(r.failed?"出现未返航，请检查下方记录。":"请核对充电与勿扰时段。")+'</p>':"")+
     '<div class="weekBars">'+r.daysLog.map((d,i)=>btn('<small>'+fmt(d.left)+'</small><i style="height:'+Math.max(2,d.left/max*60)+'px"></i>'+weekdays[i]+'<small>'+(d.log.filter(t=>t.start!=null).map(t=>weekClock(t.start)).join("<br>")||(d.log.length?"跳过":"休息"))+'</small>',"showWeekDay("+i+")")).join("")+'</div>'+
     '<small>柱高为日末灰尘量，下方为实际模拟出发时间（含续扫）。点选日期查看过程和残留位置。</small>'+
     '<div class="guideGrid"><div><canvas id="weekMap" aria-label="当天残留灰尘"></canvas><small>浅黄至深红表示残留由少到多。</small></div><article id="weekLog"></article></div>'+
-    '<details><summary>推荐依据与仿真假设</summary><p>优先选择需人工处理次数少、跳过任务少的方案，再按综合成本从低到高排序。平均积灰是按时间加权的灰尘量。在家清扫时长用于估计打扰程度，包含等待和返航。</p>'+
+    '<details><summary>推荐依据与仿真假设</summary><p>优先选择需人工处理次数少、跳过任务少、返航后未扫完的任务少的方案，再按综合成本从低到高排序。平均积灰是按时间加权的灰尘量。在家清扫时长用于估计打扰程度，包含等待和返航。</p>'+
     '<p>积灰占本周全部灰尘的比例 × '+(s.priority==="clean"?4:s.priority==="quiet" ? .7:2)+' ＋ 在家清扫分钟数 ÷ 420 × '+(s.priority==="quiet"?2:.6)+' ＋ 满电次数 ÷ 7 × 0.14。每跳过一项加 0.25，每次未能回到充电座加 5。</p>'+
     '<p>每天分三次积灰，初始重尘区和餐厨区加量，周末增加 20%，养宠额外增加 35% 并模拟宠物移动。初始灰尘沿用户绘制的分布，从周一零点满电开始。干扰按启动时是否在家生成。结果仅供比较，未连接真实设备。</p></details>';
   showWeekDay(weekDay);

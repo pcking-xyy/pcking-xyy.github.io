@@ -35,7 +35,7 @@ async function generateBook(config){
     if(bookCache?.key===stampKey&&bookCache.runs===runs)return showBook();
     body.innerHTML='<div class="bookWait"><h3>正在为当前户型生成报告</h3><p>计算全部在本机完成。关闭窗口可停止计算。</p><p id="bFit">对比 '+catalog.length+' 款机身</p><p id="bTrial">检查户型与清扫路径</p><p id="bWeek">模拟一周作息</p></div>';
     const job=(...args)=>bookTask(session,...args);
-    const plans=weekPlanKey===JSON.stringify([m,c])?weekPlans:job("week-worker.js?v=life36",{m,c},data=>{
+    const plans=weekPlanKey===JSON.stringify([m,c])?weekPlans:job("week-worker.js?v=audit37",{m,c},data=>{
       $("bWeek").textContent=data.results?"✓ 七日计划已就绪":"模拟一周作息　"+data.day+" / "+data.total;
       return data.results;
     });
@@ -184,7 +184,7 @@ function makeSheets({config,routes,d,fit,rank,schedules,c,runMode,ownRuns}){
   });
   text("预计需人工处理 "+w.assists+" 次 · 含续扫出发 "+w.trips+" 趟，累计清除 "+num(w.removal)+"%。",40,868,15,muted);
   text("平均积灰 "+Math.round(w.avg)+" 单位   ·   在家清扫 "+Math.round(w.disturb)+" 分钟   ·   耗电约 "+num(w.energy/100)+" 次满电",40,909,17,green,true);
-  text(w.failed||w.missed?"存在未返航或未执行任务，请核对户型、充电与休息时段。":"与"+(config.scheduleLabel==="默认作息"?"默认":"设定")+"安排相比，平均积灰变化 "+Math.round(w.avg-mine.avg)+" 单位，在家运行时间变化 "+Math.round(w.disturb-mine.disturb)+" 分钟。",40,948,16,ink,false,708);
+  text(w.failed||w.missed||w.unfinished?"跳过 "+w.missed+" 项，返航后未扫完 "+w.unfinished+" 项。请核对返航、充电与休息时段。":"与"+(config.scheduleLabel==="默认作息"?"默认":"设定")+"安排相比，平均积灰变化 "+Math.round(w.avg-mine.avg)+" 单位，在家运行时间变化 "+Math.round(w.disturb-mine.disturb)+" 分钟。",40,948,16,ink,false,708);
   text("周计划按试扫机身与完整地图另行试算。优先返航和任务完成，再权衡积灰、打扰与耗电。",40,1009,15,muted);
   text(kind==="样板房体验报告"?"样板房示例，不能作为自家测量结果。报告含作息信息，请妥善保存。":"本报告包含户型与作息信息，请妥善保存。",40,1038,15,muted);
   return pages;

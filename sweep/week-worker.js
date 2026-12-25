@@ -129,11 +129,12 @@ function weekTrial(m,c,progress){
     const dirt=load/week/generated;
     const cost=(c.priority==="clean"?4:c.priority==="quiet" ? .7:2)*dirt+
       (c.priority==="quiet"?2:.6)*disturb/420+.14*energy/700+missed*.25+assists*5;
-    return {...plan,assists,pending,replans,waiting,resumes,daysLog:days,missed,energy,elapsed,disturb,trips,failed,cost,avg:load/week,generated,
+    const unfinished=days.reduce((n,day)=>n+day.log.filter(t=>t.unfinished).length,0);
+    return {...plan,unfinished,assists,pending,replans,waiting,resumes,daysLog:days,missed,energy,elapsed,disturb,trips,failed,cost,avg:load/week,generated,
       removal:100*(1-sum(dust)/generated)};
   }
   // Never recommend a skipped schedule over a feasible one.
-  return plans.map(p=>simulate(p)).sort((a,b)=>a.assists-b.assists||a.missed-b.missed||a.cost-b.cost);
+  return plans.map(p=>simulate(p)).sort((a,b)=>a.assists-b.assists||a.missed-b.missed||a.unfinished-b.unfinished||a.cost-b.cost);
 }
 onmessage=({data:{m,c}})=>{
   try{

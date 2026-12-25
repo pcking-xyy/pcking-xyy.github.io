@@ -8,7 +8,10 @@ function pickPlan(){
   return (m.n<0?"导入户型":"样板房")+" · "+(layoutName||houses[m.n]||"我的家");
 }
 function openPicker(kind){
-  playing=false;
+  if(playing){
+    playing=false;
+    if(page===0){controls();paint();}
+  }
   $("pickTitle").textContent={quick:"无图快速选购",pair:"双机通行对比",tools:"专业实验室"}[kind];
   const body=$("pickBody");
   body.replaceChildren();

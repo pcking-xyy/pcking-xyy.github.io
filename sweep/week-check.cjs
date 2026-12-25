@@ -30,3 +30,10 @@ for(const rescue of [false,true]){
  assert.equal(plan.daysLog.filter(d=>d.recovered).length,rescue?3:0);
 }
 console.log("Failed returns, next morning recovery and no double counting passed");
+
+// A return for charging without time for a second trip is not a finished task.
+ctx.run=()=>({home:true,frames:[[0,60,0,0,1,1,0,null,null,null,"预留返航时间或电量"]],reason:"test"});
+const atBed=ctx.weekTrial(sample(),{...c,time:1319,activity:0,pet:false},()=>{}).find(v=>v.title==="我的安排");
+assert.equal(atBed.unfinished,3);
+assert.equal(atBed.missed+atBed.assists,0);
+console.log("Unfinished returns distinguished from missed and assisted trips");

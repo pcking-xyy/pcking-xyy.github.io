@@ -25,6 +25,15 @@ function beginDiagnosis(){
   };
   w.postMessage(m);
 }
+function missedFloor(grid,frames){
+  const remaining=grid.target.slice(),missed=[];
+  for(const [v,,,,,back,,,,skip] of frames){
+    if(back)continue;
+    for(const d of grid.brush)if(!skip?.includes(v+d))remaining[v+d]=0;
+  }
+  remaining.forEach((value,v)=>{if(value)missed.push(v)});
+  return missed;
+}
 function renderDiagnosis(rows,sum){
   const eligible=rows.filter(row=>row.ok && row.pts===rows[0].pts);
   const recommend=layoutAudit().open ? '外墙待核对，暂不推荐' : !sum ? "权重全为零，暂不推荐" : !eligible.length ? "本组没有算法达到覆盖门槛" :
@@ -85,11 +94,7 @@ function renderDiagnosis(rows,sum){
     c.strokeStyle="#23303e";
     c.strokeRect(old.x,old.y,old.w,old.h);
   }else{
-    const remaining=g.target.slice(), missed=[];
-    for(const [v,,,,,back] of r.frames) if(!back)
-      for(const offset of g.brush) remaining[v+offset]=0;
-    remaining.forEach((value,v)=>{if(value)missed.push(v)});
-    shade(missed,"#f6a018df");
+    shade(missedFloor(g,r.frames),"#f6a018df");
     if(d) shade(d.blind,"#cf4553ce");
   }
   return recommend;

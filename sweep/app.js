@@ -212,7 +212,11 @@ function placeBox() {
   for (const robot of runs) {
     const i = frame(robot);
     for (const [v] of robot.frames.slice(i,i+2))
-      for (const d of g.offset) occupied.add(v+d);
+      for (const d of g.offset) {
+        occupied.add(v+d);
+        // Match the worker's conservative envelope for half-cell waypoints.
+        if(g.shift[v])occupied.add(v+d+(g.shift[v]===1?1:g.W));
+      }
   }
   for (const [v,t] of r.frames.slice(index+1)) {
     if (t > at+25) break;
@@ -388,6 +392,7 @@ function paint() {
   $("time").max = duration || 1;
   $("time").value = at;
   $("play").textContent = playing ? "Ⅱ" : "▶";
+  $("play").setAttribute("aria-label",playing?"暂停仿真":at>=duration&&duration?"重新播放":at?"继续仿真":"开始仿真");
   let r = runs[chosen],
     j = r ? frame(r) : 0,
     v = r ? vals(r, j) : [0, 0, 100, 100],
@@ -448,7 +453,7 @@ function start(box = null, script = null) {
     runs = pending;
     if (!mode) seeds = runs.map((r) => r.known);
     duration = Math.max(...runs.map((r) => r.frames.at(-1)[1]));
-    playing = page === 0 && !$("week").open && !$("lab").open && !$("fit").open && !box && !$("challenge").open && !$("loadingPlan").open && !document.body.classList.contains("cover");
+    playing = page === 0 && !box && !document.querySelector("dialog[open]") && !document.body.classList.contains("cover");
     if (box) {
       at = box.start;
       msg("已暂停在纸箱出现时。建议用 1× 或 10× 观察绕行，30 秒后移走纸箱。");

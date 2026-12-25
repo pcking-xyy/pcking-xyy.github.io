@@ -25,7 +25,8 @@ function openLab(n){
   $("labTitle").textContent=n===2?"充电座放在哪里？":n?"灰尘集中在哪里？":"挪家具，还是换机身？";
   document.querySelectorAll("#lab .tabs button").forEach((el,i)=>el.classList.toggle("active",i===n));
   const canvas=$("labMap");
-  canvas.onpointerdown=canvas.onpointerup=canvas.onpointermove=canvas.onpointercancel=null;
+  canvas.classList.toggle("paintDust",n===1);
+  canvas.onclick=canvas.onpointerdown=canvas.onpointerup=canvas.onpointermove=canvas.onpointercancel=null;
   if(n===2)return stationTools();
   if(n&&labOutside[g.dock]){
     labCanvas();
@@ -51,7 +52,7 @@ function layoutTools(){
   $("labSide").innerHTML='<h3>先锁定不想移动的家具</h3><p>点地图上的家具锁定，再点解锁。墙体、柜体与充电座固定。按可扫面积比较改造前后。</p><label>每件最多平移 <select id="moveLimit" onchange="moveBudget=+this.value;labWorker?.terminate();labWorker=null;layoutTools()"><option value="25">25 cm</option><option value="50">50 cm</option><option value="75">75 cm</option></select></label><div id="lockInfo"></div><div class="labTools">'+btn("比较布局方案","findLayouts()","green")+btn("解除锁定","labWorker?.terminate();labWorker=null;labLocks.clear();layoutTools()")+'</div><div id="layoutChoices"></div>';
   $("moveLimit").value=moveBudget;
   $("lockInfo").textContent="已锁定 "+labLocks.size+" 件";
-  $("labMap").onpointerdown=e=>{
+  $("labMap").onclick=e=>{
     const [x,y]=labPoint(e);
     const i=m.a.findIndex(o=>["椅子","纸箱","盆栽","茶几","沙发","餐桌","书桌","床"].includes(o.k)&&x>=o.x&&x<o.x+o.w&&y>=o.y&&y<o.y+o.h);
     if(i<0)return;
