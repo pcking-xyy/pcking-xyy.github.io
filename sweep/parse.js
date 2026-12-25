@@ -107,6 +107,84 @@ function cadLines(data,sw,sh,w,h){
   if(!main || main.w<w*.55 || main.h<h*.55 || main.q.length<w+h)return null;
   return mask;
 }
+// Enhance the inference copy only. Keep the original bitmap for manual review.
+function prepareInk(data,W,H){
+  const N=W*H,lum=new Uint8Array(N),hist=new Uint32Array(256),notes=[];
+  for(let i=0;i<N;i++){
+    const j=4*i;
+    lum[i]=(data[j]*77+data[j+1]*150+data[j+2]*29)>>8;
+    hist[lum[i]]++;
+  }
+  function percentile(f){
+    let count=0;
+    for(let i=0;i<256;i++)if((count+=hist[i])>=N*f)return i;
+    return 255;
+  }
+  const ink=percentile(.012),paper=percentile(.9);
+  if(ink>85&&paper>165&&paper-ink>=24){
+    const scale=Math.min(5,215/(paper-ink));
+    for(let i=0;i<N;i++){
+      const j=i*4,v=Math.min(255,Math.max(0,Math.round(250-(paper-lum[i])*scale)));
+      lum[i]=data[j]=data[j+1]=data[j+2]=v;
+    }
+    notes.push("浅色线稿增强");
+  }
+  // A significant solid-ink core means a furnished or filled drawing.
+  // Never flood pairs on such plans: furniture edges may block a doorway.
+  let solid=0,dark=0;
+  for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){
+    const i=y*W+x;
+    if(lum[i]>=170)continue;
+    dark++;
+    let core=true;
+    for(let j=-2;j<=2&&core;j++)for(let k=-2;k<=2;k++)
+      if(lum[i+j*W+k]>=170){core=false;break;}
+    if(core)solid++;
+  }
+  if(!dark||solid>.06*dark)return notes;
+  // Match long parallel edges, requiring a pale interior and both orientations.
+  const fill=new Uint8Array(N);
+  let axes=0;
+  for(const stride of [1,W]){
+    const across=stride===1?W:1,L=stride===1?W:H,D=stride===1?H:W;
+    let support=0;
+    for(let y=0;y<D-4;y++){
+      let start=-1,prev=-1,last=-1;
+      for(let x=0;x<=L;x++){
+        const p=x*stride+y*across;
+        let gap=0;
+        if(x<L&&lum[p]<170&&lum[p+across]>195){
+          gap=2;
+          while(gap<=16&&y+gap<D&&lum[p+gap*across]>185)gap++;
+          if(gap>16||gap<4||y+gap>=D||lum[p+gap*across]>=170)gap=0;
+        }
+        if(start>=0&&(x===L||x-last>2||(gap&&Math.abs(gap-prev)>1))){
+          if(last-start>=16){
+            support+=last-start;
+            for(let u=Math.max(0,start-1);u<=Math.min(L-1,last+1);u++)
+              for(let k=0;k<=prev;k++)fill[u*stride+(y+k)*across]=1;
+          }
+          start=-1;
+        }
+        if(gap){if(start<0){start=x;prev=gap;}last=x;}
+      }
+    }
+    if(support>L*.65)axes++;
+  }
+  if(axes===2){
+    // At corners the paired edges stop. Only extend into enclosed light
+    // components for which most pixels already have parallel-edge support.
+    const pale=Uint8Array.from(lum,v=>+(v>166));
+    for(const {q,x,y,w,h} of components(pale,W,H)){
+      if(!x||!y||x+w===W||y+h===H||q.length<40)continue;
+      if(q.reduce((n,i)=>n+fill[i],0)>.52*q.length)
+        for(const i of q)fill[i]=1;
+    }
+    for(let i=0;i<N;i++)if(fill[i])data[4*i]=data[4*i+1]=data[4*i+2]=42;
+    notes.push("双线墙增强");
+  }
+  return notes;
+}
 function parseImage(bitmap=src) {
   pendingImage=bitmap;
   if(!$("loadingPlan").open)showImport();
@@ -157,8 +235,10 @@ function parseImage(bitmap=src) {
     }
     cx.putImageData(input, left, top);
   }
-  const pixels = cx.getImageData(0, 0, 512, 512).data;
   const raw = cx.getImageData(left, top, sw, sh).data;
+  const notes=invert?["深色底图转换"]:prepareInk(data,sw,sh);
+  if(notes.length)cx.putImageData(input,left,top);
+  const pixels = cx.getImageData(0, 0, 512, 512).data;
   msg();
   $("loadStatus").textContent="正在连接模型服务，可随时切换到轻量墙线识别。";
   const task = (parser = new Worker("segment.mjs?v=load2", { type: "module" }));
@@ -182,7 +262,7 @@ function parseImage(bitmap=src) {
       recognize();
       return msg((reason ?? "深度识别不可用，已改用轻量墙线识别。")+"请核对墙线与门洞，或点击「深度识别」重试。");
     }
-    scan = { w, h, rows, raw, sw, sh, invert, lines };
+    scan = { w, h, rows, raw, sw, sh, invert, lines, notes };
     threshold = 0.36;
     buildPlan();
   };
@@ -547,6 +627,8 @@ function reviewControls() {
       "link",
     ) +
     "</div>" +
+    (m.neural&&m.openings.length===0?'<p class="warning">未检测到室内门洞。请叠加原图核对隔墙，用「开门」补齐通道。深底或褪色双线图建议换成浅底实墙图。</p>':"")+
+    (m.neural&&scan?.notes?.length?'<small>图像处理 · '+scan.notes.join("、")+'</small>':"")+
     (m.neural
       ? "<p>初始识别 · " +
         m.labels.length +

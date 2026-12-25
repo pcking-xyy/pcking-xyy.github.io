@@ -6,6 +6,43 @@ function stopDemo(){
   demoWorker?.terminate();
   demoWorker=null;
 }
+let demoCase=0;
+function showCase(which){
+  demoCase=which;
+  document.querySelectorAll(".storySwitch button").forEach((el,i)=>el.setAttribute("aria-pressed",String(i===which)));
+  const result=$("caseResult"),canvas=$("demoMap");
+  result.hidden=!which;
+  document.querySelector(".demoBar").hidden=!!which;
+  if(!which){
+    $("demoMode").textContent="弓字形覆盖 · 10×";
+    canvas.setAttribute("aria-label","样板房清扫路线演示");
+    draw(canvas,demoPlan,demoGrid,null,0,0,false,null,0);
+    animateDemo();
+    return;
+  }
+  cancelAnimationFrame(demoAnimation);
+  const bed=demoPlan.a.find(o=>o.k==="床");
+  const plan={...demoPlan,diameter:35,height:which===1?10:9,margin:.5},grid=raster(plan);
+  const pass=clearance(bed,plan)>=0;
+  $("demoMode").textContent="主卧 · 床底净高 "+bed.gap+" cm";
+  draw(canvas,plan,grid,null,0,0,false,null,0);
+  const ctx=canvas.getContext("2d");
+  ctx.setTransform(canvas.width/plan.W,0,0,canvas.height/plan.H,0,0);
+  ctx.fillStyle=pass?"#00976bc4":"#d33c35aa";
+  let count=0;
+  for(let y=bed.y;y<bed.y+bed.h;y++)for(let x=bed.x;x<bed.x+bed.w;x++){
+    if(grid.target[y*grid.W+x])count++;
+    else if(pass)continue;
+    ctx.fillRect(x,y,1,1);
+  }
+  ctx.lineWidth=.45;ctx.strokeStyle=pass?"#08664d":"#b02b25";
+  ctx.strokeRect(bed.x,bed.y,bed.w,bed.h);
+  const area=(count*plan.unit**2).toFixed(2);
+  const title=pass?"床底可扫 "+area+" ㎡":"还差 0.5 cm，进不了床底";
+  const reason="机身高 "+plan.height+" cm + 余量 0.5 cm "+(pass?"≤":"＞")+" 净高 "+bed.gap+" cm";
+  result.innerHTML="<strong>"+title+"</strong><span>"+reason+"</span>";
+  canvas.setAttribute("aria-label",title+"。"+reason);
+}
 function previewFrame(){
   if(!demoRun) return;
   const j=frame(demoRun,demoAt), f=demoRun.frames[j];
@@ -16,6 +53,7 @@ function previewFrame(){
   $("demoTime").textContent=stamp(demoAt);
 }
 function animateDemo(){
+  if(demoCase)return;
   cancelAnimationFrame(demoAnimation);
   $("demoPlay").textContent=demoMoving?"Ⅱ":"▶";
   $("demoPlay").setAttribute("aria-label",demoMoving?"暂停演示":"播放演示");
@@ -47,7 +85,7 @@ function showHome(){
   $("activePlan").textContent=pickPlan();
   $("launch").textContent=m.n<0 || runs.length || undoStack.length ? "继续当前仿真　→":"用样板房体验　→";
   window.scrollTo(0,0);
-  animateDemo();
+  if(demoCase)showCase(0);else animateDemo();
   if(demoRun) return;
   draw($("demoMap"),demoPlan,demoGrid,null,0,0,false,null);
   const w=demoWorker=new Worker("engine.js?v=life36");

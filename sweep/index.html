@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>扫扫我家 · 清扫仿真实验室</title>
-    <link rel="stylesheet" href="style.css?v=audit37" />
+    <link rel="stylesheet" href="style.css?v=story38" />
     <link rel="icon" href="data:," />
   </head>
   <body class="cover">
@@ -41,9 +41,9 @@
       <section id="welcome">
         <div class="hero">
           <div class="intro">
-            <div class="eyebrow"><i></i> 扫地机器人 · 互动仿真实验室</div>
+            <div class="eyebrow"><i></i> 扫地机器人 · 家庭适配实验室</div>
             <h1>买之前，先让它<br><em>在你家扫一遍。</em></h1>
-            <p>用自家户型试扫，看看床底能不能进、哪里会漏扫。<br>比较不同机型，找到适合你家的扫地机器人。</p>
+            <p>上传户型，AI 识别墙体和门洞，你来核对尺寸。<br>在同一个家里试扫，比较换机身和挪家具的效果。</p>
             <div class="row launch">
               <button class="green" onclick="$('file').click()"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>导入我的户型</button>
               <button id="launch" onclick="tab(0)">用样板房体验　→</button>
@@ -59,7 +59,13 @@
               <strong><i></i> <span id="demoName">晴川 · 两室一厅</span></strong>
               <span id="demoMode">弓字形覆盖 · 10×</span>
             </div>
+            <div class="storySwitch" role="group" aria-label="晴川样板房对照实验">
+              <button aria-pressed="true" onclick="showCase(0)">清扫回放</button>
+              <button aria-pressed="false" onclick="showCase(1)">看床底盲区</button>
+              <button aria-pressed="false" onclick="showCase(2)">机身降低 1 cm</button>
+            </div>
             <canvas id="demoMap" aria-label="样板房清扫路线演示"></canvas>
+            <div class="caseResult" id="caseResult" aria-live="polite" hidden></div>
             <div class="demoBar">
               <button id="demoPlay" aria-label="暂停演示" onclick="toggleDemo()">Ⅱ</button>
               <div><small>清扫覆盖率</small><b id="demoPercent">计算中</b></div>
@@ -68,14 +74,15 @@
             </div>
           </div>
         </div>
-        <div class="row spread shelf"><h2>用当前户型做什么？</h2><small id="activePlan"></small></div>
+        <div class="row spread shelf"><h2>用当前户型验证选购建议</h2><small id="activePlan"></small></div>
         <div class="homePath">
-          <button onclick="openGuide()"><b>◎</b><span>智能选购<small>核对家具高度，筛选匹配机型</small></span></button>
-          <button onclick="openPicker('pair')"><b>◫</b><span>双机对比<small>在同一张图上看哪里进得去</small></span></button>
-          <button onclick="openPicker('tools')"><b>⚙</b><span>专业实验室<small>路线、布局、灰尘与一周模拟</small></span></button>
+          <button onclick="openGuide()"><b>◎</b><span>智能选购<small>量家具净空，反推机身尺寸</small></span></button>
+          <button onclick="openPicker('pair')"><b>◫</b><span>双机对比<small>同图对比，看两台机器差在哪</small></span></button>
+          <button onclick="openPicker('tools')"><b>⚙</b><span>专业实验室<small>挪动家具，比较一周使用效果</small></span></button>
         </div>
         <div class="row spread shelf"><h2>挑一套户型，试扫一下</h2><small>点击户型进入仿真</small></div>
         <div id="samples"></div>
+        <a class="caseLink" href="showcase.html" target="_blank" rel="noopener"><span>作品介绍与识别评估</span><small>看懂床底对照实验与 48 张合成图的测试结果　↗</small></a>
       </section>
       <section class="top">
         <div>
@@ -221,7 +228,7 @@
       </p>
       <h3>识图范围与隐私</h3>
       <p>
-        使用本机 ResNet34–UNet
+        <a href="showcase.html" target="_blank" rel="noopener">查看识别评估与适用范围 ↗</a><br>使用本机 ResNet34–UNet
         提取墙体、门窗，再用几何规则推断房间和家具候选。图标和名称需核对。模型不可用时改用轻量决策树。仅适合等比例俯视图，斜墙和复杂配色可能误识别。原图仅在本机处理，刷新后清空。布局草稿暂存在当前标签页，命名保存的户型可在「我的户型」删除。
       </p>
       <a href="experiment.csv" download>下载旧版样板房实验数据 ↗</a>　<a
@@ -241,7 +248,7 @@
     <script src="insight.js?v=ins1"></script>
     <script src="week.js?v=audit37"></script>
     <script src="app.js?v=audit37"></script>
-    <script src="parse.js?v=life1"></script>
+    <script src="parse.js?v=story38"></script>
     <script src="ruler.js?v=life1"></script>
     <script src="placement.js?v=p31"></script>
     <script src="walls.js?v=p31"></script>
@@ -259,6 +266,6 @@
       <div id="pickBody"></div>
     </dialog>
     <script src="picker.js?v=audit37"></script>
-    <script src="home.js?v=life36"></script>
+    <script src="home.js?v=story38"></script>
   </body>
 </html>

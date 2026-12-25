@@ -1022,3 +1022,18 @@ dialog>.fitHeader>button{color:#12634e;background:#f6fff9}
 .weekAssist strong{display:block;font-size:19px;margin-top:5px}
 #siteSpec{display:block;width:100%;margin:6px 0}
 @media(max-width:640px){.weekAssist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.storySwitch{display:flex;margin:0 24px 14px;border-radius:11px;padding:4px;background:#062d2c88;gap:3px}
+.storySwitch button{flex:1;background:transparent;color:#e1f1e9;font-size:14px;padding:8px 2px;min-height:36px;border:none}
+.storySwitch button[aria-pressed=true]{background:#f6f8ee;color:#0c5345;font-weight:700;box-shadow:0 2px 6px #001a1c29}
+.storySwitch button:hover:not([aria-pressed=true]){background:#ffffff1a}
+.demo .demoBar[hidden]{display:none}
+.caseResult:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;min-height:34px;margin:16px 24px 20px}
+.caseResult strong{font-size:16px;color:#ffdf86}
+.caseResult span{color:#e0f2e9;font-size:13px}
+@media(max-width:920px){.storySwitch{margin:0 12px 12px}.storySwitch button{font-size:12px}.caseResult:not([hidden]){margin:12px 15px;justify-content:center;flex-direction:column}.caseResult span{font-size:12px}}
+@media(max-width:370px){.storySwitch{margin:0 7px 9px}.storySwitch button{font-size:11px}}
+
+.caseLink{display:flex;justify-content:space-between;align-items:center;gap:6px 18px;flex-wrap:wrap;border-top:1px solid #cbded2;padding:18px 0;margin:14px 0 24px;color:#12634e;text-decoration:none;font-weight:700}
+.caseLink small{color:#355e53;font-weight:400}
+.caseLink:hover span{text-decoration:underline}
